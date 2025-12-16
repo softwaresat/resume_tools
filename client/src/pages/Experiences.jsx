@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Plus, Edit2, Trash2, Briefcase, Code, Award, CheckCircle, XCircle } from 'lucide-react';
+import { Plus, Edit2, Trash2, Briefcase, Code, Award, CheckCircle, XCircle, Github } from 'lucide-react';
 import { experiences, generate } from '../utils/api';
 import ExperienceModal from '../components/Experience/ExperienceModal';
+import GitHubImportModal from '../components/GitHub/GitHubImportModal';
 
 export default function Experiences() {
   const [experienceList, setExperienceList] = useState([]);
@@ -9,6 +10,7 @@ export default function Experiences() {
   const [showModal, setShowModal] = useState(false);
   const [editingExp, setEditingExp] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [showGitHubModal, setShowGitHubModal] = useState(false);
 
   useEffect(() => {
     loadExperiences();
@@ -87,13 +89,22 @@ export default function Experiences() {
           <h1 className="text-3xl font-bold text-gray-900">Experiences</h1>
           <p className="text-gray-600 mt-1">Manage your projects, internships, and roles</p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="btn btn-primary flex items-center space-x-2"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add Experience</span>
-        </button>
+        <div className="flex space-x-3">
+          <button
+            onClick={() => setShowGitHubModal(true)}
+            className="btn btn-outline flex items-center space-x-2"
+          >
+            <Github className="h-4 w-4" />
+            <span>Import from GitHub</span>
+          </button>
+          <button
+            onClick={() => setShowModal(true)}
+            className="btn btn-primary flex items-center space-x-2"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Experience</span>
+          </button>
+        </div>
       </div>
 
       <div className="flex space-x-2 mb-6">
@@ -216,6 +227,16 @@ export default function Experiences() {
         <ExperienceModal
           experience={editingExp}
           onClose={handleModalClose}
+        />
+      )}
+
+      {showGitHubModal && (
+        <GitHubImportModal
+          onClose={() => setShowGitHubModal(false)}
+          onImportComplete={() => {
+            setShowGitHubModal(false);
+            loadExperiences();
+          }}
         />
       )}
     </div>
