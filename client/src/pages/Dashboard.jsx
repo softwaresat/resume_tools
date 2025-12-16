@@ -17,7 +17,20 @@ export default function Dashboard() {
     phone: '',
     location: '',
     github_url: '',
-    linkedin_url: ''
+    linkedin_url: '',
+    education: {
+      degree: '',
+      university: '',
+      graduation: '',
+      gpa: '',
+      coursework: ''
+    },
+    skills: {
+      languages: '',
+      frameworks: '',
+      certifications: '',
+      humanLanguages: ''
+    }
   });
 
   useEffect(() => {
@@ -44,7 +57,20 @@ export default function Dashboard() {
         phone: userResponse.data.phone || '',
         location: userResponse.data.location || '',
         github_url: userResponse.data.github_url || '',
-        linkedin_url: userResponse.data.linkedin_url || ''
+        linkedin_url: userResponse.data.linkedin_url || '',
+        education: userResponse.data.education || {
+          degree: '',
+          university: '',
+          graduation: '',
+          gpa: '',
+          coursework: ''
+        },
+        skills: userResponse.data.skills || {
+          languages: '',
+          frameworks: '',
+          certifications: '',
+          humanLanguages: ''
+        }
       });
     } catch (error) {
       console.error('Error loading dashboard data:', error);
@@ -155,7 +181,112 @@ export default function Dashboard() {
                 />
               </div>
             </div>
-            <button type="submit" className="btn btn-primary">
+
+            {/* Education Section */}
+            <div className="mt-6 pt-6 border-t">
+              <h4 className="text-md font-semibold text-gray-900 mb-3">Education</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Degree</label>
+                  <input
+                    type="text"
+                    value={profileForm.education.degree}
+                    onChange={(e) => setProfileForm({ ...profileForm, education: { ...profileForm.education, degree: e.target.value } })}
+                    className="input"
+                    placeholder="Bachelor of Science, Electrical and Computer Engineering"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">University</label>
+                  <input
+                    type="text"
+                    value={profileForm.education.university}
+                    onChange={(e) => setProfileForm({ ...profileForm, education: { ...profileForm.education, university: e.target.value } })}
+                    className="input"
+                    placeholder="The University of Texas at Austin"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Expected Graduation</label>
+                  <input
+                    type="text"
+                    value={profileForm.education.graduation}
+                    onChange={(e) => setProfileForm({ ...profileForm, education: { ...profileForm.education, graduation: e.target.value } })}
+                    className="input"
+                    placeholder="May 2028"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">GPA</label>
+                  <input
+                    type="text"
+                    value={profileForm.education.gpa}
+                    onChange={(e) => setProfileForm({ ...profileForm, education: { ...profileForm.education, gpa: e.target.value } })}
+                    className="input"
+                    placeholder="3.5/4.0"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Relevant Coursework</label>
+                  <textarea
+                    value={profileForm.education.coursework}
+                    onChange={(e) => setProfileForm({ ...profileForm, education: { ...profileForm.education, coursework: e.target.value } })}
+                    className="input"
+                    rows="2"
+                    placeholder="Data Structures & Algorithms (C/C++): Honors, Introduction to Computing, Circuit Theory: Honors"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Skills Section */}
+            <div className="mt-6 pt-6 border-t">
+              <h4 className="text-md font-semibold text-gray-900 mb-3">Skills</h4>
+              <div className="grid grid-cols-1 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Languages</label>
+                  <input
+                    type="text"
+                    value={profileForm.skills.languages}
+                    onChange={(e) => setProfileForm({ ...profileForm, skills: { ...profileForm.skills, languages: e.target.value } })}
+                    className="input"
+                    placeholder="Python, Java, C/C#/C++, Assembly, SQL, JavaScript/HTML/CSS, TypeScript"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Frameworks & Technologies</label>
+                  <input
+                    type="text"
+                    value={profileForm.skills.frameworks}
+                    onChange={(e) => setProfileForm({ ...profileForm, skills: { ...profileForm.skills, frameworks: e.target.value } })}
+                    className="input"
+                    placeholder="MongoDB, PyTorch, React Native, Node.js, Docker, Selenium, Unity, Git"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Certifications</label>
+                  <input
+                    type="text"
+                    value={profileForm.skills.certifications}
+                    onChange={(e) => setProfileForm({ ...profileForm, skills: { ...profileForm.skills, certifications: e.target.value } })}
+                    className="input"
+                    placeholder="Information Technology Specialist: Java"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Human Languages</label>
+                  <input
+                    type="text"
+                    value={profileForm.skills.humanLanguages}
+                    onChange={(e) => setProfileForm({ ...profileForm, skills: { ...profileForm.skills, humanLanguages: e.target.value } })}
+                    className="input"
+                    placeholder="Fluent in English and Hindi; Conversational in Spanish"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" className="btn btn-primary mt-6">
               Save Profile
             </button>
           </form>
