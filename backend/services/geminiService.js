@@ -162,16 +162,24 @@ ${keywords.join(', ')}
 Job context: ${jobContext}
 
 Optimize each bullet point by:
-1. Subtly incorporating relevant keywords where they fit naturally
-2. Keeping the core meaning and achievements intact
-3. Maintaining professional tone
-4. Ensuring ATS compatibility
-5. NOT making drastic changes - only minor keyword additions/adjustments
+1. Ensuring it starts with a strong action verb (if it doesn't, add one)
+2. Subtly incorporating relevant keywords where they fit naturally
+3. Adding or emphasizing quantifiable metrics (numbers, percentages, scale) if missing
+4. Keeping the core meaning and achievements intact
+5. Maintaining professional tone and ATS compatibility
 
 Return a JSON array of optimized bullet points:
 ["optimized bullet 1", "optimized bullet 2", ...]
 
-IMPORTANT: Make minimal changes - the goal is subtle keyword optimization, not rewriting.`;
+REQUIREMENTS:
+- Each bullet MUST start with an action verb
+- Each bullet SHOULD have numbers/metrics (add reasonable estimates if missing)
+- Keywords should be integrated naturally
+- Make strategic improvements while preserving authenticity
+
+Example transformation:
+Before: "Worked on a web application using React"
+After: "Developed responsive web application using React and Redux, serving 500+ daily users with 95% satisfaction rate"`;
 
     const result = await model.generateContent(prompt);
     const response = await result.response;
@@ -209,17 +217,29 @@ Company: ${experienceData.company || 'N/A'}
 Skills: ${experienceData.skills ? experienceData.skills.join(', ') : 'N/A'}
 ${jobContext ? `Job Context: ${jobContext}` : ''}
 
-Generate:
-1. A brief description (1-2 sentences)
-2. 3-5 achievement-focused bullet points using action verbs
-
 Return JSON:
 {
-  "description": "brief description",
-  "bullets": ["bullet 1", "bullet 2", ...]
+  "description": "1-2 sentence professional description",
+  "bullets": ["bullet 1", "bullet 2", "bullet 3", "bullet 4"]
 }
 
-Make it ATS-friendly and achievement-focused.`;
+CRITICAL REQUIREMENTS FOR BULLET POINTS:
+1. MUST start with strong action verbs: Developed, Engineered, Implemented, Built, Designed, Optimized, Led, Created, etc.
+2. MUST include quantifiable metrics: numbers, percentages, timeframes, scales
+3. Structure: [Action Verb] + [What] + [Technologies] + [Measurable Impact]
+
+GOOD Examples:
+- "Developed REST API using Node.js and Express handling 50,000+ requests/day with 99.5% uptime"
+- "Implemented automated CI/CD pipeline reducing deployment time from 2 hours to 15 minutes"
+- "Built React dashboard displaying real-time analytics for 1,000+ daily users across 5 countries"
+- "Optimized database queries with PostgreSQL indexing, improving response time by 75%"
+
+BAD Examples (NEVER do this):
+- "Responsible for developing features" (vague, no metrics)
+- "Worked with the team" (no action verb, no specifics)
+- "Used React and Node.js" (passive, no impact)
+
+Generate 3-4 bullet points with realistic metrics based on the role type and skills.`;
 
     const result = await model.generateContent(prompt);
     const response = await result.response;

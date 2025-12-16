@@ -127,9 +127,9 @@ Generate a JSON response with:
   "title": "Professional project title (concise, impressive)",
   "description": "1-2 sentence professional description suitable for a resume",
   "bullets": [
-    "Achievement-focused bullet point 1 (use action verbs, mention technologies)",
-    "Achievement-focused bullet point 2 (quantify if possible)",
-    "Achievement-focused bullet point 3 (highlight impact)"
+    "Achievement bullet point 1",
+    "Achievement bullet point 2", 
+    "Achievement bullet point 3"
   ],
   "skills": ["Technology1", "Technology2", "Technology3", ...],
   "suggestedDates": {
@@ -138,12 +138,28 @@ Generate a JSON response with:
   }
 }
 
-Guidelines:
+CRITICAL GUIDELINES FOR BULLET POINTS:
+1. MUST start with a strong action verb (Built, Developed, Implemented, Engineered, Designed, Created, Optimized, etc.)
+2. MUST include quantifiable metrics/impact (numbers, percentages, timeframes)
+3. Follow this structure: [Action Verb] + [What you did] + [Technologies used] + [Measurable impact/result]
+
+Examples of GOOD bullet points:
+- "Developed a full-stack web application using React and Node.js, handling 10,000+ daily active users with 99.9% uptime"
+- "Implemented automated testing pipeline with Jest and GitHub Actions, reducing bug reports by 60% and deployment time by 40%"
+- "Engineered RESTful API with Python/Flask serving 1M+ requests per day, achieving sub-200ms response times"
+- "Built machine learning model with TensorFlow achieving 95% accuracy on dataset of 50,000+ samples"
+
+Examples of BAD bullet points (avoid these):
+- "A web application for managing tasks" (no action verb, no metrics)
+- "Uses React and Node.js" (passive, no action, no impact)
+- "Project to help people learn programming" (vague, no specifics)
+
+OTHER GUIDELINES:
 - Make it ATS-friendly and professional
-- Focus on technical achievements and impact
 - Extract all technologies/tools used
-- Suggest dates based on creation/update dates if possible
-- Ensure bullet points are quantifiable where possible`;
+- Infer reasonable metrics from repo size, stars, language, or features
+- If exact metrics unknown, use reasonable estimates (e.g., "supporting 100+ users", "processing 1000+ records")
+- Suggest dates based on creation/update dates if possible`;
 
     const result = await model.generateContent(prompt);
     const response = await result.response;
