@@ -371,32 +371,31 @@ export default function Generate() {
             )}
           </div>
         )}
-
-          {generatedResume && (
-            <div className="card bg-green-50 border-green-200 mb-6">
-              <div className="flex items-start space-x-3">
-                <CheckCircle className="h-6 w-6 text-green-600 mt-0.5" />
-                <div className="flex-1">
-                  <h3 className="font-semibold text-green-900 mb-2">Resume Generated!</h3>
-                  <p className="text-sm text-green-800 mb-3">
-                    Your customized resume has been created successfully.
-                  </p>
-                  <button
-                    onClick={() => handleDownloadApplication(
-                      generatedResume.resumeId,
-                      generatedResume.filename
-                    )}
-                    className="btn btn-primary text-sm flex items-center space-x-2"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>Download Resume</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
       </div>
+
+      {generatedResume && (
+        <div className="card bg-green-50 border-green-200 mt-6">
+          <div className="flex items-start space-x-3">
+            <CheckCircle className="h-6 w-6 text-green-600 mt-0.5" />
+            <div className="flex-1">
+              <h3 className="font-semibold text-green-900 mb-2">Resume Generated!</h3>
+              <p className="text-sm text-green-800 mb-3">
+                Your customized resume has been created successfully.
+              </p>
+              <button
+                onClick={() => handleDownloadApplication(
+                  generatedResume.resumeId,
+                  generatedResume.filename
+                )}
+                className="btn btn-primary text-sm flex items-center space-x-2"
+              >
+                <Download className="h-4 w-4" />
+                <span>Download Resume</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="mt-8">
         <h2 className="text-2xl font-bold text-gray-900 mb-4">Application History</h2>
