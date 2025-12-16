@@ -44,31 +44,49 @@ export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescrip
     // Step 4: Smart selection - aim for balanced mix (2 roles + 3 projects = 5 total)
     const rankedByScore = rankedExperiences.sort((a, b) => b.relevanceScore - a.relevanceScore);
     
-    // Separate by type
+    // Separate by type with safety checks
     const roles = rankedByScore.filter(r => {
       const exp = parsedExperiences[r.experienceIndex];
-      return exp.type === 'role' || exp.type === 'internship';
+      return exp && (exp.type === 'role' || exp.type === 'internship');
     });
     const projects = rankedByScore.filter(r => {
       const exp = parsedExperiences[r.experienceIndex];
-      return exp.type === 'project';
+      return exp && exp.type === 'project';
     });
 
     // Select top 2 roles/internships and top 3 projects
+    // If we don't have enough of one type, take more from the other
+    const selectedRoles = roles.slice(0, 2);
+    const selectedProjects = projects.slice(0, 3);
+    
+    // If we have fewer than 5 total, fill up to 5 from remaining experiences
+    const selectedIds = new Set([
+      ...selectedRoles.map(r => r.experienceIndex),
+      ...selectedProjects.map(r => r.experienceIndex)
+    ]);
+    
+    const remaining = rankedByScore.filter(r => !selectedIds.has(r.experienceIndex));
+    const neededCount = Math.max(0, 5 - (selectedRoles.length + selectedProjects.length));
+    const additional = remaining.slice(0, neededCount);
+
     const selectedRankings = [
-      ...roles.slice(0, 2),
-      ...projects.slice(0, 3)
+      ...selectedRoles,
+      ...selectedProjects,
+      ...additional
     ].sort((a, b) => b.relevanceScore - a.relevanceScore); // Re-sort by relevance
 
-    const topExperiences = selectedRankings.map(ranking => {
-      const exp = parsedExperiences[ranking.experienceIndex];
-      return {
-        ...exp,
-        relevanceScore: ranking.relevanceScore,
-        reasoning: ranking.reasoning,
-        suggestedOrder: ranking.suggestedOrder
-      };
-    });
+    const topExperiences = selectedRankings
+      .map(ranking => {
+        const exp = parsedExperiences[ranking.experienceIndex];
+        if (!exp) return null;
+        return {
+          ...exp,
+          relevanceScore: ranking.relevanceScore,
+          reasoning: ranking.reasoning,
+          suggestedOrder: ranking.suggestedOrder
+        };
+      })
+      .filter(exp => exp !== null);
 
     // Step 5: Optimize bullet points for each selected experience (Gemini 2.5 Lite)
     console.log('✨ Optimizing bullet points...');
