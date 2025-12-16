@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Sparkles, Download, Eye, Loader2, CheckCircle, FileText } from 'lucide-react';
 import { generate, resumes as resumesApi } from '../utils/api';
+import ExperienceSelector from '../components/Generate/ExperienceSelector';
 
 export default function Generate() {
   const { register, handleSubmit, formState: { errors }, reset } = useForm();
