@@ -80,6 +80,8 @@ export const generateCustomizedResume = async (userId, jobData) => {
       resumeId: resumeResult.lastInsertRowid,
       applicationId: jobAppResult.lastInsertRowid,
       filename: customFilename,
+      placeholdersApplied: modificationResult.success,
+      replacementsCount: modificationResult.count || 0,
       optimization: {
         experiencesUsed: optimization.selectedExperiences.length,
         keySkillsMatched: optimization.optimizationSummary.keySkillsMatched,

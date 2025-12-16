@@ -71,8 +71,17 @@ export default function Generate() {
       };
       const response = await generate.generateResume(payload);
       setGeneratedResume(response.data);
-      loadApplications();
-      alert('Resume generated successfully!');
+      
+      // Reload applications
+      await loadApplications();
+      
+      // Show appropriate message based on whether placeholders were applied
+      if (response.data.placeholdersApplied) {
+        alert(`✅ Resume generated successfully with ${response.data.replacementsCount} modifications! Check Recent Applications to download.`);
+      } else {
+        alert('⚠️ Resume cloned but NOT modified!\n\nYour base template doesn\'t have placeholders like {{EXPERIENCES}}.\n\nSee TEMPLATE_GUIDE.md for instructions on how to set up your template correctly.');
+      }
+      
       reset();
       setPreview(null);
     } catch (error) {
