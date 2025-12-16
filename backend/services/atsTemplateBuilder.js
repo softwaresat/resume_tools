@@ -442,8 +442,10 @@ function createExperienceEntry(exp, isLast) {
     })
   );
   
-  // Bullets
-  const bullets = exp.optimizedBullets || exp.bullets || [];
+  // Bullets - LIMIT TO 3 MAX
+  const allBullets = exp.optimizedBullets || exp.bullets || [];
+  const bullets = allBullets.slice(0, 3); // Max 3 bullets
+  
   bullets.forEach((bullet, idx) => {
     entries.push(
       new Paragraph({
@@ -493,13 +495,15 @@ function createProjectEntry(proj, isLast) {
   );
   
   if (proj.skills && Array.isArray(proj.skills) && proj.skills.length > 0) {
+    // Limit to top 5 skills to avoid clutter
+    const topSkills = proj.skills.slice(0, 5);
     projectLine.push(
       new TextRun({
         text: ' | ',
         size: FONT_SIZES.SMALL
       }),
       new TextRun({
-        text: proj.skills.join(', '),
+        text: topSkills.join(', '),
         italics: true,
         size: FONT_SIZES.SMALL,
         font: 'Calibri'
@@ -535,8 +539,10 @@ function createProjectEntry(proj, isLast) {
     })
   );
   
-  // Bullets
-  const bullets = proj.optimizedBullets || proj.bullets || [];
+  // Bullets - LIMIT TO 3 MAX
+  const allBullets = proj.optimizedBullets || proj.bullets || [];
+  const bullets = allBullets.slice(0, 3); // Max 3 bullets
+  
   bullets.forEach((bullet, idx) => {
     entries.push(
       new Paragraph({
@@ -576,7 +582,8 @@ function createSkillsSection(skillsData) {
     { key: 'languages', label: 'Languages' },
     { key: 'frameworks', label: 'Frameworks' },
     { key: 'developerTools', label: 'Developer Tools' },
-    { key: 'libraries', label: 'Libraries' }
+    { key: 'libraries', label: 'Libraries' },
+    { key: 'humanLanguages', label: 'Human Languages' }
   ];
   
   skillCategories.forEach((category, idx) => {
