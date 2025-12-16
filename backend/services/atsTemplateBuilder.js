@@ -33,6 +33,33 @@ let FONT_SIZES = { ...BASE_FONT_SIZES };
 let SPACING = { ...BASE_SPACING };
 
 /**
+ * Format phone number cleanly
+ * Examples: 
+ *   "1234567890" -> "123-456-7890"
+ *   "(123) 456-7890" -> "123-456-7890"
+ *   "+1 123 456 7890" -> "123-456-7890"
+ */
+function formatPhoneNumber(phone) {
+  if (!phone) return '';
+  
+  // Remove all non-digit characters
+  const digits = phone.replace(/\D/g, '');
+  
+  // If 11 digits and starts with 1, remove country code
+  const cleaned = digits.length === 11 && digits[0] === '1' 
+    ? digits.substring(1) 
+    : digits;
+  
+  // Format as XXX-XXX-XXXX
+  if (cleaned.length === 10) {
+    return `${cleaned.substring(0, 3)}-${cleaned.substring(3, 6)}-${cleaned.substring(6)}`;
+  }
+  
+  // Return as-is if not 10 digits (international or other format)
+  return phone;
+}
+
+/**
  * Scale font sizes and spacing based on density setting
  * @param {string} density - 'compact' (-1pt), 'normal' (0), 'spacious' (+1pt), or 'auto'
  * @param {number} experienceCount - Number of experiences (for auto-scaling)
@@ -122,7 +149,7 @@ export const buildATSResume = async (userId, selectedExperiences, jobData, densi
 
     // Contact Info - Single line with pipes
     const contactParts = [];
-    if (user.phone) contactParts.push(user.phone);
+    if (user.phone) contactParts.push(formatPhoneNumber(user.phone));
     if (user.email) contactParts.push(user.email);
     if (user.linkedin_url) {
       const linkedinDisplay = user.linkedin_url
