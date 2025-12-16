@@ -9,6 +9,7 @@ import fs from 'fs';
 import authRoutes from './routes/auth.js';
 import experienceRoutes from './routes/experiences.js';
 import resumeRoutes from './routes/resumes.js';
+import generateRoutes from './routes/generate.js';
 
 // Load environment variables
 dotenv.config();
@@ -37,6 +38,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/experiences', experienceRoutes);
 app.use('/api/resumes', resumeRoutes);
+app.use('/api/generate', generateRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
