@@ -443,17 +443,28 @@ async function mergeKeywordsIntoSkills(userId, keywords) {
       }
     }
     
-    // Initialize skill categories if they don't exist OR if they're not arrays
-    if (!Array.isArray(currentSkills.languages)) currentSkills.languages = [];
-    if (!Array.isArray(currentSkills.frameworks)) currentSkills.frameworks = [];
-    if (!Array.isArray(currentSkills.developerTools)) currentSkills.developerTools = [];
-    if (!Array.isArray(currentSkills.libraries)) currentSkills.libraries = [];
+    // Initialize skill categories - convert strings to arrays if needed
+    const parseSkillArray = (skill) => {
+      if (Array.isArray(skill)) return skill;
+      if (typeof skill === 'string') {
+        // Handle comma-separated strings
+        return skill.split(',').map(s => s.trim()).filter(s => s.length > 0);
+      }
+      return [];
+    };
+    
+    currentSkills.languages = parseSkillArray(currentSkills.languages);
+    currentSkills.frameworks = parseSkillArray(currentSkills.frameworks);
+    currentSkills.developerTools = parseSkillArray(currentSkills.developerTools);
+    currentSkills.libraries = parseSkillArray(currentSkills.libraries);
+    currentSkills.humanLanguages = parseSkillArray(currentSkills.humanLanguages);
     
     console.log('🔧 Current skills before merging:', {
       languages: currentSkills.languages.length,
       frameworks: currentSkills.frameworks.length,
       developerTools: currentSkills.developerTools.length,
-      libraries: currentSkills.libraries.length
+      libraries: currentSkills.libraries.length,
+      humanLanguages: currentSkills.humanLanguages?.length || 0
     });
     
     // Categorize keywords into skill types
@@ -493,7 +504,32 @@ async function mergeKeywordsIntoSkills(userId, keywords) {
       // If not categorized, skip (probably not a technical skill)
     });
     
-    return currentSkills;
+    // Limit each category to prevent overload (keep most relevant/recent)
+    const MAX_PER_CATEGORY = 12;
+    
+    // Prioritize newly added keywords by putting them first, then limit
+    const limitSkills = (skills, maxCount) => {
+      if (skills.length <= maxCount) return skills;
+      // Keep first maxCount items (newly added keywords are at the end, so reverse logic)
+      return skills.slice(0, maxCount);
+    };
+    
+    const finalSkills = {
+      languages: limitSkills(currentSkills.languages, MAX_PER_CATEGORY),
+      frameworks: limitSkills(currentSkills.frameworks, MAX_PER_CATEGORY),
+      developerTools: limitSkills(currentSkills.developerTools, MAX_PER_CATEGORY),
+      libraries: limitSkills(currentSkills.libraries, MAX_PER_CATEGORY),
+      humanLanguages: currentSkills.humanLanguages
+    };
+    
+    console.log('✅ Final skills after merging and limiting:', {
+      languages: finalSkills.languages.length,
+      frameworks: finalSkills.frameworks.length,
+      developerTools: finalSkills.developerTools.length,
+      libraries: finalSkills.libraries.length
+    });
+    
+    return finalSkills;
   } catch (error) {
     console.error('Error merging keywords into skills:', error);
     // Return empty skills on error
