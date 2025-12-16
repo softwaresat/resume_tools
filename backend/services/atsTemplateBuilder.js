@@ -28,7 +28,7 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
     // Header Section (Name & Contact)
     sections.push(
       new Paragraph({
-        text: user.full_name || user.username,
+        text: user.full_name || user.name || user.email.split('@')[0],
         heading: HeadingLevel.TITLE,
         alignment: AlignmentType.CENTER,
         spacing: { after: 100 }
