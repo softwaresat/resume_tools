@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Sparkles, Download, Eye, Loader2, CheckCircle, FileText } from 'lucide-react';
 import { generate, resumes as resumesApi } from '../utils/api';
-import ExperienceSelector from '../components/Generate/ExperienceSelector';
+import SimpleExperienceSelector from '../components/Generate/SimpleExperienceSelector';
 
 export default function Generate() {
   const { register, handleSubmit, formState: { errors }, reset } = useForm();
@@ -16,11 +16,22 @@ export default function Generate() {
   const [minProjects, setMinProjects] = useState(3);
   const [maxTotal, setMaxTotal] = useState(5);
   const [selectedExperiences, setSelectedExperiences] = useState([]);
+  const [allExperiences, setAllExperiences] = useState([]);
 
   useEffect(() => {
     checkBaseTemplate();
     loadApplications();
+    loadExperiences();
   }, []);
+
+  const loadExperiences = async () => {
+    try {
+      const response = await (await import('../utils/api')).experiences.getAll();
+      setAllExperiences(response.data.experiences || []);
+    } catch (error) {
+      console.error('Error loading experiences:', error);
+    }
+  };
 
   const checkBaseTemplate = async () => {
     try {
@@ -60,7 +71,7 @@ export default function Generate() {
 
   const handleGenerate = async (data) => {
     if (selectedExperiences.length === 0) {
-      alert('Please select at least one experience from the preview below');
+      alert('Please select at least one experience from the list below');
       return;
     }
 
@@ -239,6 +250,13 @@ export default function Generate() {
             
             <h3 className="text-lg font-semibold text-gray-900 mb-3">Job Details</h3>
             
+            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm">
+              <p className="text-blue-900">
+                💡 <strong>How it works:</strong> Select your experiences below, then click Generate. 
+                AI will automatically optimize your bullet points with keywords from the job description.
+              </p>
+            </div>
+            
             <form className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -285,63 +303,33 @@ export default function Generate() {
                 )}
               </div>
 
-              <div className="flex space-x-3">
-                <button
-                  type="button"
-                  onClick={handleSubmit(handlePreview)}
-                  className="btn btn-outline flex-1 flex items-center justify-center space-x-2"
-                  disabled={previewLoading || loading}
-                >
-                  {previewLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Analyzing...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="h-4 w-4" />
-                      <span>Preview</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSubmit(handleGenerate)}
-                  className="btn btn-primary flex-1 flex items-center justify-center space-x-2"
-                  disabled={loading || previewLoading || !hasBaseTemplate}
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Generating...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4" />
-                      <span>Generate Resume</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleSubmit(handleGenerate)}
+                className="btn btn-primary w-full flex items-center justify-center space-x-2"
+                disabled={loading || selectedExperiences.length === 0}
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Generating with AI keyword optimization...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    <span>Generate Resume ({selectedExperiences.length} selected)</span>
+                  </>
+                )}
+              </button>
             </form>
           </div>
         </div>
 
         <div>
-          {preview && preview.allRankedExperiences && preview.allRankedExperiences.length > 0 ? (
-            <ExperienceSelector
-              rankedExperiences={preview.allRankedExperiences}
-              onSelectionChange={setSelectedExperiences}
-            />
-          ) : preview && (
-            <div className="card">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">⚠️ No Experiences Found</h2>
-              <p className="text-gray-600">
-                Please add some experiences or projects first before generating a resume.
-              </p>
-            </div>
-          )}
+          <SimpleExperienceSelector
+            experiences={allExperiences}
+            onSelectionChange={setSelectedExperiences}
+          />
 
           {generatedResume && (
             <div className="card bg-green-50 border-green-200 mb-6">
