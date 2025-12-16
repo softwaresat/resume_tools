@@ -251,19 +251,22 @@ export const buildATSResume = async (userId, selectedExperiences, jobData, densi
     }
 
     // ===== TECHNICAL SKILLS SECTION =====
-    if (user.skills) {
+    // Use enhanced skills (with planted keywords) if available, otherwise use user's original skills
+    const skillsToUse = jobData.enhancedSkills || user.skills;
+    
+    if (skillsToUse) {
       sections.push(createSectionTitle('Technical Skills'));
       
       try {
-        const skillsData = typeof user.skills === 'string' 
-          ? JSON.parse(user.skills) 
-          : user.skills;
+        const skillsData = typeof skillsToUse === 'string' 
+          ? JSON.parse(skillsToUse) 
+          : skillsToUse;
         
         sections.push(...createSkillsSection(skillsData));
       } catch (e) {
         sections.push(
           new Paragraph({
-            children: [new TextRun({ text: user.skills, size: FONT_SIZES.SMALL })],
+            children: [new TextRun({ text: skillsToUse.toString(), size: FONT_SIZES.SMALL })],
             spacing: { after: SPACING.LIST_END }
           })
         );

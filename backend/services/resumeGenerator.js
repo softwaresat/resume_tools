@@ -66,13 +66,19 @@ export const generateCustomizedResume = async (userId, jobData) => {
       })
     );
 
-    // Step 2: Generate using ATS template
+    // Step 2: Merge planted keywords into skills for cohesion
+    console.log('🔧 Merging planted keywords into skills section...');
+    const plantedKeywords = jobAnalysis.keywords || [];
+    const enhancedSkills = await mergeKeywordsIntoSkills(userId, plantedKeywords);
+    
+    // Step 3: Generate using ATS template
     const optimizationData = {
       selectedExperiences: optimizedExperiences,
       optimizationSummary: {
         keySkillsMatched: jobAnalysis.keySkills || [],
         topKeywords: jobAnalysis.keywords || []
-      }
+      },
+      enhancedSkills // Pass enhanced skills
     };
 
     if (useATSTemplate) {
@@ -110,7 +116,7 @@ async function generateWithATSTemplate(userId, jobTitle, company, jobDescription
     await atsTemplateBuilder.generateATSResumeFile(
       userId,
       optimization.selectedExperiences,
-      { jobTitle, company, jobDescription },
+      { jobTitle, company, jobDescription, enhancedSkills: optimization.enhancedSkills },
       customPath,
       fontDensity
     );
@@ -418,6 +424,80 @@ export const regenerateResume = async (applicationId, userId, options = {}) => {
     throw error;
   }
 };
+
+/**
+ * Merge planted keywords from job description into user's skills
+ * Makes resume cohesive by adding keywords used in bullets to skills section
+ */
+async function mergeKeywordsIntoSkills(userId, keywords) {
+  try {
+    // Get user's current skills
+    const user = db.prepare('SELECT skills FROM users WHERE id = ?').get(userId);
+    let currentSkills = {};
+    
+    if (user && user.skills) {
+      try {
+        currentSkills = typeof user.skills === 'string' ? JSON.parse(user.skills) : user.skills;
+      } catch (e) {
+        currentSkills = {};
+      }
+    }
+    
+    // Initialize skill categories if they don't exist
+    if (!currentSkills.languages) currentSkills.languages = [];
+    if (!currentSkills.frameworks) currentSkills.frameworks = [];
+    if (!currentSkills.developerTools) currentSkills.developerTools = [];
+    if (!currentSkills.libraries) currentSkills.libraries = [];
+    
+    // Categorize keywords into skill types
+    const programmingLanguages = ['Python', 'Java', 'JavaScript', 'TypeScript', 'C', 'C++', 'C#', 'Ruby', 'Go', 'Rust', 'Swift', 'Kotlin', 'PHP', 'SQL', 'R', 'MATLAB', 'Scala', 'Perl', 'Shell', 'Bash'];
+    const frameworks = ['React', 'Angular', 'Vue', 'Node.js', 'Express', 'Django', 'Flask', 'FastAPI', 'Spring', 'Rails', 'Laravel', 'ASP.NET', 'PyTorch', 'TensorFlow', 'Keras', 'Scikit-learn', 'Next.js', 'Gatsby', 'Svelte'];
+    const tools = ['Docker', 'Kubernetes', 'Git', 'Jenkins', 'AWS', 'Azure', 'GCP', 'Terraform', 'Ansible', 'Linux', 'Unix', 'VS Code', 'IntelliJ', 'Eclipse', 'Jira', 'Confluence', 'Postman', 'Figma'];
+    const libraries = ['React Native', 'Redux', 'NumPy', 'Pandas', 'Matplotlib', 'D3.js', 'Three.js', 'jQuery', 'Bootstrap', 'Tailwind', 'Material-UI'];
+    
+    // Merge keywords into appropriate categories
+    keywords.forEach(keyword => {
+      const keywordLower = keyword.toLowerCase();
+      
+      // Check if already exists (case-insensitive)
+      const existsInLanguages = currentSkills.languages.some(s => s.toLowerCase() === keywordLower);
+      const existsInFrameworks = currentSkills.frameworks.some(s => s.toLowerCase() === keywordLower);
+      const existsInTools = currentSkills.developerTools.some(s => s.toLowerCase() === keywordLower);
+      const existsInLibraries = currentSkills.libraries.some(s => s.toLowerCase() === keywordLower);
+      
+      if (existsInLanguages || existsInFrameworks || existsInTools || existsInLibraries) {
+        return; // Already exists, skip
+      }
+      
+      // Categorize and add
+      if (programmingLanguages.some(lang => keyword.toLowerCase().includes(lang.toLowerCase()) || lang.toLowerCase().includes(keyword.toLowerCase()))) {
+        currentSkills.languages.push(keyword);
+        console.log(`  ✅ Added "${keyword}" to Languages`);
+      } else if (frameworks.some(fw => keyword.toLowerCase().includes(fw.toLowerCase()) || fw.toLowerCase().includes(keyword.toLowerCase()))) {
+        currentSkills.frameworks.push(keyword);
+        console.log(`  ✅ Added "${keyword}" to Frameworks`);
+      } else if (libraries.some(lib => keyword.toLowerCase().includes(lib.toLowerCase()) || lib.toLowerCase().includes(keyword.toLowerCase()))) {
+        currentSkills.libraries.push(keyword);
+        console.log(`  ✅ Added "${keyword}" to Libraries`);
+      } else if (tools.some(tool => keyword.toLowerCase().includes(tool.toLowerCase()) || tool.toLowerCase().includes(keyword.toLowerCase()))) {
+        currentSkills.developerTools.push(keyword);
+        console.log(`  ✅ Added "${keyword}" to Developer Tools`);
+      }
+      // If not categorized, skip (probably not a technical skill)
+    });
+    
+    return currentSkills;
+  } catch (error) {
+    console.error('Error merging keywords into skills:', error);
+    // Return empty skills on error
+    return {
+      languages: [],
+      frameworks: [],
+      developerTools: [],
+      libraries: []
+    };
+  }
+}
 
 export default {
   generateCustomizedResume,
