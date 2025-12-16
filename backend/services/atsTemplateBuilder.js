@@ -394,9 +394,13 @@ function createEducationEntry(edu, isLast) {
   );
   
   // Line 2: School (italic) and GPA
+  const schoolName = edu.school || edu.institution || edu.university || edu.name || '';
+  
+  console.log(`  🏫 School name for "${edu.degree}": "${schoolName}" (from fields: ${JSON.stringify({school: edu.school, institution: edu.institution, university: edu.university, name: edu.name})})`);
+  
   const line2Children = [
     new TextRun({
-      text: edu.school || edu.institution || '',
+      text: schoolName,
       italics: true,
       size: FONT_SIZES.SMALL,
       font: 'Calibri'
