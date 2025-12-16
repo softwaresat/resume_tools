@@ -14,6 +14,7 @@ export default function Generate() {
   const [minRoles, setMinRoles] = useState(2);
   const [minProjects, setMinProjects] = useState(3);
   const [maxTotal, setMaxTotal] = useState(5);
+  const [selectedExperiences, setSelectedExperiences] = useState([]);
 
   useEffect(() => {
     checkBaseTemplate();
@@ -57,8 +58,8 @@ export default function Generate() {
   };
 
   const handleGenerate = async (data) => {
-    if (!hasBaseTemplate) {
-      alert('Please upload a base resume template first in the Resumes section');
+    if (selectedExperiences.length === 0) {
+      alert('Please select at least one experience from the preview below');
       return;
     }
 
@@ -67,7 +68,10 @@ export default function Generate() {
       setGeneratedResume(null);
       const payload = {
         ...data,
-        options: { minRoles, minProjects, maxTotal }
+        selectedExperiences: selectedExperiences.map((exp, idx) => ({
+          id: exp.id,
+          order: idx
+        }))
       };
       const response = await generate.generateResume(payload);
       setGeneratedResume(response.data);
