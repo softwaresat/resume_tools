@@ -101,7 +101,7 @@ router.post('/preview', async (req, res) => {
  */
 router.get('/applications', async (req, res) => {
   try {
-    const applications = await resumeGenerator.getUserApplications(req.user.id);
+    const applications = await resumeGenerator.getJobApplications(req.user.id);
     res.json({ applications });
   } catch (error) {
     console.error('Get applications error:', error);
