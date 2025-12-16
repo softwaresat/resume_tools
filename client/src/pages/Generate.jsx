@@ -17,6 +17,8 @@ export default function Generate() {
   const [maxTotal, setMaxTotal] = useState(5);
   const [selectedExperiences, setSelectedExperiences] = useState([]);
   const [allExperiences, setAllExperiences] = useState([]);
+  const [showSelector, setShowSelector] = useState(false);
+  const [jobDetails, setJobDetails] = useState(null);
 
   useEffect(() => {
     checkBaseTemplate();
@@ -69,9 +71,23 @@ export default function Generate() {
     }
   };
 
-  const handleGenerate = async (data) => {
+  const handleContinue = (data) => {
+    if (!data.jobTitle || !data.company || !data.jobDescription) {
+      alert('Please fill in all job details');
+      return;
+    }
+    setJobDetails(data);
+    setShowSelector(true);
+  };
+
+  const handleGenerate = async () => {
+    if (!jobDetails) {
+      alert('Please fill in job details first');
+      return;
+    }
+    
     if (selectedExperiences.length === 0) {
-      alert('Please select at least one experience from the list below');
+      alert('Please select at least one experience from the list');
       return;
     }
 
@@ -79,7 +95,7 @@ export default function Generate() {
       setLoading(true);
       setGeneratedResume(null);
       const payload = {
-        ...data,
+        ...jobDetails,
         selectedExperiences: selectedExperiences.map((exp, idx) => ({
           id: exp.id,
           order: idx
@@ -303,33 +319,58 @@ export default function Generate() {
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={handleSubmit(handleGenerate)}
-                className="btn btn-primary w-full flex items-center justify-center space-x-2"
-                disabled={loading || selectedExperiences.length === 0}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Generating with AI keyword optimization...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    <span>Generate Resume ({selectedExperiences.length} selected)</span>
-                  </>
-                )}
-              </button>
+              {!showSelector ? (
+                <button
+                  type="button"
+                  onClick={handleSubmit(handleContinue)}
+                  className="btn btn-primary w-full flex items-center justify-center space-x-2"
+                >
+                  <span>Continue to Select Experiences →</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  className="btn btn-primary w-full flex items-center justify-center space-x-2"
+                  disabled={loading || selectedExperiences.length === 0}
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Generating with AI keyword optimization...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4" />
+                      <span>Generate Resume ({selectedExperiences.length} selected)</span>
+                    </>
+                  )}
+                </button>
+              )}
             </form>
           </div>
         </div>
 
-        <div>
-          <SimpleExperienceSelector
-            experiences={allExperiences}
-            onSelectionChange={setSelectedExperiences}
-          />
+        {showSelector && (
+          <div>
+            {allExperiences.length === 0 ? (
+              <div className="card">
+                <h2 className="text-xl font-bold text-gray-900 mb-4">⚠️ No Experiences Found</h2>
+                <p className="text-gray-600 mb-4">
+                  You haven't added any experiences yet. Please add some projects, internships, or roles first.
+                </p>
+                <a href="/experiences" className="btn btn-primary">
+                  Go to Experiences Page
+                </a>
+              </div>
+            ) : (
+              <SimpleExperienceSelector
+                experiences={allExperiences}
+                onSelectionChange={setSelectedExperiences}
+              />
+            )}
+          </div>
+        )}
 
           {generatedResume && (
             <div className="card bg-green-50 border-green-200 mb-6">
