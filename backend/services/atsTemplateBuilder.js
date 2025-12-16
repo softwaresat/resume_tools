@@ -71,6 +71,111 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
       );
     }
 
+    // ===== SKILLS SECTION (before experience, like Jake's template) =====
+    const skills = user.skills ? (typeof user.skills === 'string' ? JSON.parse(user.skills) : user.skills) : null;
+    
+    if (skills && (skills.languages || skills.frameworks || skills.certifications || skills.humanLanguages)) {
+      sections.push(
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: 'SKILLS',
+              bold: true,
+              size: 22,
+              font: 'Latin Modern Roman',
+              underline: {}
+            })
+          ],
+          spacing: { before: 100, after: 60 }
+        })
+      );
+
+      // Create a compact format (all on fewer lines)
+      if (skills.languages) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: '• Languages: ',
+                bold: true,
+                size: 18,
+                font: 'Latin Modern Roman'
+              }),
+              new TextRun({
+                text: skills.languages,
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 20 }
+          })
+        );
+      }
+
+      if (skills.frameworks) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: '• Frameworks & Technologies: ',
+                bold: true,
+                size: 18,
+                font: 'Latin Modern Roman'
+              }),
+              new TextRun({
+                text: skills.frameworks,
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 20 }
+          })
+        );
+      }
+
+      if (skills.certifications) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: '• Certifications: ',
+                bold: true,
+                size: 18,
+                font: 'Latin Modern Roman'
+              }),
+              new TextRun({
+                text: skills.certifications,
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 20 }
+          })
+        );
+      }
+
+      if (skills.humanLanguages) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: '• Human Languages: ',
+                bold: true,
+                size: 18,
+                font: 'Latin Modern Roman'
+              }),
+              new TextRun({
+                text: skills.humanLanguages,
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 60 }
+          })
+        );
+      }
+    }
+
     // ===== EDUCATION SECTION =====
     if (user.education) {
       const edu = typeof user.education === 'string' ? JSON.parse(user.education) : user.education;
@@ -353,113 +458,6 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
       });
     }
 
-    // ===== SKILLS SECTION =====
-    const skills = user.skills ? (typeof user.skills === 'string' ? JSON.parse(user.skills) : user.skills) : null;
-    
-    if (skills) {
-      sections.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: 'SKILLS',
-              bold: true,
-              size: 22,
-              font: 'Latin Modern Roman',
-              underline: {}
-            })
-          ],
-          spacing: { before: 100, after: 80 }
-        })
-      );
-
-      // Languages
-      if (skills.languages) {
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: 'Languages: ',
-                bold: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: skills.languages,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 30 }
-          })
-        );
-      }
-
-      // Frameworks & Technologies
-      if (skills.frameworks) {
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: 'Frameworks & Technologies: ',
-                bold: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: skills.frameworks,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 30 }
-          })
-        );
-      }
-
-      // Certifications
-      if (skills.certifications) {
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: 'Certifications: ',
-                bold: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: skills.certifications,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 30 }
-          })
-        );
-      }
-
-      // Human Languages
-      if (skills.humanLanguages) {
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: 'Human Languages: ',
-                bold: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: skills.humanLanguages,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 60 }
-          })
-        );
-      }
-    }
 
     // Create the document with tight margins
     const doc = new Document({
