@@ -110,6 +110,39 @@ export default function Generate() {
     }
   };
 
+  const handleDeleteApplication = async (id) => {
+    if (!confirm('Are you sure you want to delete this application? This cannot be undone.')) {
+      return;
+    }
+
+    try {
+      await generate.deleteApplication(id);
+      alert('Application deleted successfully!');
+      await loadApplications();
+    } catch (error) {
+      console.error('Error deleting:', error);
+      alert('Failed to delete application');
+    }
+  };
+
+  const handleRegenerateResume = async (id) => {
+    if (!confirm('Regenerate this resume with current experiences and settings?')) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await generate.regenerateResume(id, { minRoles, minProjects, maxTotal });
+      alert(`✅ Resume regenerated successfully with ${response.data.replacementsCount} experiences!`);
+      await loadApplications();
+    } catch (error) {
+      console.error('Error regenerating:', error);
+      alert('Failed to regenerate resume');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div>
       <div className="mb-8">

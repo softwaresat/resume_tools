@@ -78,6 +78,7 @@ export const generate = {
   getApplications: () => api.get('/generate/applications'),
   getApplication: (id) => api.get(`/generate/applications/${id}`),
   deleteApplication: (id) => api.delete(`/generate/applications/${id}`),
+  regenerateResume: (id, options) => api.post(`/generate/applications/${id}/regenerate`, { options }),
   getExperienceSuggestions: (id) => api.get(`/generate/experience/${id}/suggestions`),
   autoGenerateExperience: (data) => api.post('/generate/experience/auto', data),
 };
