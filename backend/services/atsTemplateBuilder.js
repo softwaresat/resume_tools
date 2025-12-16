@@ -1,7 +1,11 @@
-import { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, convertInchesToTwip, TabStopType, TabStopPosition, HeadingLevel } from 'docx';
+import { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, convertInchesToTwip, TabStopType, HeadingLevel } from 'docx';
 import fs from 'fs';
 import path from 'path';
 import db from '../config/db.js';
+
+// Right tab stop position for dates (page width minus margins)
+// 8.5" page - 0.5" left - 0.5" right = 7.5" in twips
+const RIGHT_TAB_POSITION = convertInchesToTwip(7.5);
 
 /**
  * Jake's Resume Style - EXACT LaTeX Replication
@@ -363,7 +367,7 @@ function createEducationEntry(edu, isLast) {
       tabStops: [
         {
           type: TabStopType.RIGHT,
-          position: TabStopPosition.MAX
+          position: RIGHT_TAB_POSITION
         }
       ]
     })
@@ -406,7 +410,7 @@ function createEducationEntry(edu, isLast) {
       tabStops: [
         {
           type: TabStopType.RIGHT,
-          position: TabStopPosition.MAX
+          position: RIGHT_TAB_POSITION
         }
       ]
     })
@@ -482,7 +486,7 @@ function createExperienceEntry(exp, isLast) {
       tabStops: [
         {
           type: TabStopType.RIGHT,
-          position: TabStopPosition.MAX
+          position: RIGHT_TAB_POSITION
         }
       ]
     })
@@ -520,7 +524,7 @@ function createExperienceEntry(exp, isLast) {
       tabStops: [
         {
           type: TabStopType.RIGHT,
-          position: TabStopPosition.MAX
+          position: RIGHT_TAB_POSITION
         }
       ]
     })
@@ -617,7 +621,7 @@ function createProjectEntry(proj, isLast) {
       tabStops: [
         {
           type: TabStopType.RIGHT,
-          position: TabStopPosition.MAX
+          position: RIGHT_TAB_POSITION
         }
       ]
     })
