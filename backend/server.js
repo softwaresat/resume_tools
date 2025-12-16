@@ -26,9 +26,9 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-// Middleware
+// Middleware - Allow all origins for development (WSL2 compatibility)
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: true, // Allow any origin in development
   credentials: true
 }));
 app.use(express.json());
@@ -67,9 +67,11 @@ app.use((err, req, res, next) => {
 });
 
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`🌐 API available at http://localhost:${PORT}/api`);
+  console.log(`🌐 API available at:`);
+  console.log(`   - http://localhost:${PORT}/api`);
+  console.log(`   - http://127.0.0.1:${PORT}/api`);
 });
 
