@@ -8,6 +8,7 @@ export const authMiddleware = (req, res, next) => {
     const authHeader = req.headers.authorization;
     
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      console.log('❌ Auth middleware: No token provided');
       return res.status(401).json({ error: 'No token provided' });
     }
 
@@ -22,10 +23,15 @@ export const authMiddleware = (req, res, next) => {
       email: decoded.email
     };
 
+    console.log('✅ Auth middleware: Token verified for user', decoded.email);
     next();
   } catch (error) {
+    console.log('❌ Auth middleware error:', error.message);
     if (error.name === 'TokenExpiredError') {
       return res.status(401).json({ error: 'Token expired' });
+    }
+    if (error.name === 'JsonWebTokenError') {
+      return res.status(401).json({ error: 'Invalid token', details: error.message });
     }
     return res.status(401).json({ error: 'Invalid token' });
   }
