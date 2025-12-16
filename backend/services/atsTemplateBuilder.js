@@ -32,12 +32,12 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
           new TextRun({
             text: user.full_name || user.name || user.email.split('@')[0],
             bold: true,
-            size: 32, // 16pt
+            size: 28, // 14pt
             font: 'Latin Modern Roman'
           })
         ],
         alignment: AlignmentType.CENTER,
-        spacing: { after: 80 }
+        spacing: { after: 60 }
       })
     );
 
@@ -66,7 +66,7 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
         new Paragraph({
           children: contactChildren,
           alignment: AlignmentType.CENTER,
-          spacing: { after: 200 }
+          spacing: { after: 140 }
         })
       );
     }
@@ -87,12 +87,12 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
             new TextRun({
               text: 'EXPERIENCE',
               bold: true,
-              size: 24, // 12pt
+              size: 22, // 11pt
               font: 'Latin Modern Roman',
               underline: {}
             })
           ],
-          spacing: { before: 150, after: 120 }
+          spacing: { before: 100, after: 80 }
         })
       );
 
@@ -104,22 +104,22 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
               new TextRun({
                 text: role.company || 'Company',
                 bold: true,
-                size: 22, // 11pt
+                size: 20, // 10pt
                 font: 'Latin Modern Roman'
               }),
               new TextRun({
                 text: ' — ',
-                size: 22
+                size: 20
               }),
               new TextRun({
                 text: role.title,
                 bold: true,
                 italics: true,
-                size: 22,
+                size: 20,
                 font: 'Latin Modern Roman'
               })
             ],
-            spacing: { before: index > 0 ? 150 : 0, after: 40 }
+            spacing: { before: index > 0 ? 100 : 0, after: 30 }
           })
         );
 
@@ -135,31 +135,31 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
               new TextRun({
                 text: locationDate.join(' | '),
                 italics: true,
-                size: 20,
+                size: 18,
                 font: 'Latin Modern Roman'
               })
             ],
-            spacing: { after: 60 }
+            spacing: { after: 40 }
           })
         );
 
-        // Bullet Points
-        const bullets = role.optimizedBullets || role.bullet_points || [];
+        // Bullet Points (max 3 for space efficiency)
+        const bullets = (role.optimizedBullets || role.bullet_points || []).slice(0, 3);
         bullets.forEach((bullet, bIdx) => {
           sections.push(
             new Paragraph({
               children: [
                 new TextRun({
                   text: bullet,
-                  size: 20,
+                  size: 18, // 9pt
                   font: 'Latin Modern Roman'
                 })
               ],
               bullet: {
                 level: 0
               },
-              spacing: { after: bIdx === bullets.length - 1 ? 80 : 30 },
-              indent: { left: convertInchesToTwip(0.25) }
+              spacing: { after: bIdx === bullets.length - 1 ? 60 : 20 },
+              indent: { left: convertInchesToTwip(0.2) }
             })
           );
         });
@@ -179,12 +179,12 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
             new TextRun({
               text: 'PROJECTS',
               bold: true,
-              size: 24, // 12pt
+              size: 22, // 11pt
               font: 'Latin Modern Roman',
               underline: {}
             })
           ],
-          spacing: { before: 150, after: 120 }
+          spacing: { before: 100, after: 80 }
         })
       );
 
@@ -196,11 +196,11 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
               new TextRun({
                 text: project.title,
                 bold: true,
-                size: 22,
+                size: 20, // 10pt
                 font: 'Latin Modern Roman'
               })
             ],
-            spacing: { before: index > 0 ? 150 : 0, after: 40 }
+            spacing: { before: index > 0 ? 100 : 0, after: 30 }
           })
         );
 
@@ -211,14 +211,14 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
             new TextRun({
               text: project.technologies,
               italics: true,
-              size: 20,
+              size: 18,
               font: 'Latin Modern Roman'
             })
           );
         }
 
         if (project.github_url || project.live_url) {
-          if (metaParts.length > 0) metaParts.push(new TextRun({ text: ' | ', size: 20 }));
+          if (metaParts.length > 0) metaParts.push(new TextRun({ text: ' | ', size: 18 }));
           const links = [];
           if (project.github_url) links.push(project.github_url.replace('https://github.com/', 'github.com/').replace('https://www.github.com/', 'github.com/'));
           if (project.live_url) links.push(project.live_url);
@@ -226,7 +226,7 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
           metaParts.push(
             new TextRun({
               text: links.join(' | '),
-              size: 20,
+              size: 18,
               font: 'Latin Modern Roman'
             })
           );
@@ -236,28 +236,28 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
           sections.push(
             new Paragraph({
               children: metaParts,
-              spacing: { after: 60 }
+              spacing: { after: 40 }
             })
           );
         }
 
-        // Bullet Points
-        const bullets = project.optimizedBullets || project.bullet_points || [];
+        // Bullet Points (max 3 for space efficiency)
+        const bullets = (project.optimizedBullets || project.bullet_points || []).slice(0, 3);
         bullets.forEach((bullet, bIdx) => {
           sections.push(
             new Paragraph({
               children: [
                 new TextRun({
                   text: bullet,
-                  size: 20,
+                  size: 18, // 9pt
                   font: 'Latin Modern Roman'
                 })
               ],
               bullet: {
                 level: 0
               },
-              spacing: { after: bIdx === bullets.length - 1 ? 80 : 30 },
-              indent: { left: convertInchesToTwip(0.25) }
+              spacing: { after: bIdx === bullets.length - 1 ? 60 : 20 },
+              indent: { left: convertInchesToTwip(0.2) }
             })
           );
         });
@@ -281,28 +281,28 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
             new TextRun({
               text: 'TECHNICAL SKILLS',
               bold: true,
-              size: 24,
+              size: 22,
               font: 'Latin Modern Roman',
               underline: {}
             })
           ],
-          spacing: { before: 150, after: 120 }
+          spacing: { before: 100, after: 80 }
         }),
         new Paragraph({
           children: [
             new TextRun({
               text: 'Languages & Technologies: ',
               bold: true,
-              size: 20,
+              size: 18,
               font: 'Latin Modern Roman'
             }),
             new TextRun({
               text: Array.from(allTechnologies).join(', '),
-              size: 20,
+              size: 18,
               font: 'Latin Modern Roman'
             })
           ],
-          spacing: { after: 100 }
+          spacing: { after: 80 }
         })
       );
     }
@@ -313,9 +313,9 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
         properties: {
           page: {
             margin: {
-              top: convertInchesToTwip(0.5),
+              top: convertInchesToTwip(0.4),
               right: convertInchesToTwip(0.5),
-              bottom: convertInchesToTwip(0.5),
+              bottom: convertInchesToTwip(0.4),
               left: convertInchesToTwip(0.5)
             }
           }
