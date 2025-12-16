@@ -1,5 +1,9 @@
 import * as docxHandler from '../utils/docxHandler.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import dotenv from 'dotenv';
+
+// Ensure environment variables are loaded
+dotenv.config();
 
 const API_KEY = process.env.GEMINI_API_KEY;
 
