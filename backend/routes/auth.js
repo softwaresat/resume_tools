@@ -110,13 +110,13 @@ router.get('/me', async (req, res) => {
     const jwt = (await import('jsonwebtoken')).default;
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'default_secret_change_this');
 
-    const user = db.prepare('SELECT id, email, name, github_url, linkedin_url FROM users WHERE id = ?').get(decoded.id);
+    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url FROM users WHERE id = ?').get(decoded.id);
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    res.json({ user });
+    res.json(user);
   } catch (error) {
     console.error('Get user error:', error);
     res.status(401).json({ error: 'Invalid token' });
@@ -135,17 +135,20 @@ router.put('/profile', async (req, res) => {
     const jwt = (await import('jsonwebtoken')).default;
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'default_secret_change_this');
 
-    const { name, github_url, linkedin_url } = req.body;
+    const { name, full_name, phone, location, github_url, linkedin_url } = req.body;
 
     db.prepare(`
       UPDATE users 
       SET name = COALESCE(?, name),
+          full_name = COALESCE(?, full_name),
+          phone = COALESCE(?, phone),
+          location = COALESCE(?, location),
           github_url = COALESCE(?, github_url),
           linkedin_url = COALESCE(?, linkedin_url)
       WHERE id = ?
-    `).run(name, github_url, linkedin_url, decoded.id);
+    `).run(name, full_name, phone, location, github_url, linkedin_url, decoded.id);
 
-    const user = db.prepare('SELECT id, email, name, github_url, linkedin_url FROM users WHERE id = ?').get(decoded.id);
+    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url FROM users WHERE id = ?').get(decoded.id);
 
     res.json({
       message: 'Profile updated successfully',
