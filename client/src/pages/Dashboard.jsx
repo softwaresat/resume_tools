@@ -78,7 +78,7 @@ export default function Dashboard() {
     <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-gray-600 mt-2">Welcome back, {user?.full_name || user?.username || 'User'}!</p>
+        <p className="text-gray-600 mt-2">Welcome back, {user?.full_name || user?.name || 'User'}!</p>
       </div>
 
       {/* Profile Card */}
