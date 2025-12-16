@@ -14,7 +14,7 @@ router.use(authMiddleware);
  */
 router.post('/resume', async (req, res) => {
   try {
-    const { jobTitle, company, jobDescription } = req.body;
+    const { jobTitle, company, jobDescription, options } = req.body;
 
     // Validate input
     if (!jobTitle || !company || !jobDescription) {
@@ -23,10 +23,10 @@ router.post('/resume', async (req, res) => {
       });
     }
 
-    // Generate customized resume
+    // Generate customized resume with optional settings
     const result = await resumeGenerator.generateCustomizedResume(
       req.user.id,
-      { jobTitle, company, jobDescription }
+      { jobTitle, company, jobDescription, options }
     );
 
     res.json({
@@ -47,7 +47,7 @@ router.post('/resume', async (req, res) => {
  */
 router.post('/preview', async (req, res) => {
   try {
-    const { jobTitle, company, jobDescription } = req.body;
+    const { jobTitle, company, jobDescription, options } = req.body;
 
     // Validate input
     if (!jobTitle || !company || !jobDescription) {
@@ -56,12 +56,13 @@ router.post('/preview', async (req, res) => {
       });
     }
 
-    // Get optimization preview
+    // Get optimization preview with optional settings
     const optimization = await resumeOptimizer.optimizeResumeForJob(
       req.user.id,
       jobTitle,
       company,
-      jobDescription
+      jobDescription,
+      options
     );
 
     // Calculate match score

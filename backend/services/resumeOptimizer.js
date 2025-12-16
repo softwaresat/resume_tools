@@ -5,7 +5,13 @@ import * as geminiService from './geminiService.js';
  * Main function to optimize a resume for a specific job
  * Orchestrates the AI services to analyze, rank, and optimize
  */
-export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescription) => {
+export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescription, options = {}) => {
+  // Default options
+  const {
+    minRoles = 2,
+    minProjects = 3,
+    maxTotal = 5
+  } = options;
   try {
     // Step 1: Analyze the job description (Gemini 3 Pro)
     console.log('📊 Analyzing job description...');
@@ -41,7 +47,9 @@ export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescrip
       jobDescription
     );
 
-    // Step 4: Smart selection - aim for balanced mix (2 roles + 3 projects = 5 total)
+    // Step 4: Smart selection - configurable mix (default: 2 roles + 3 projects)
+    console.log(`📊 Selection criteria: min ${minRoles} roles, min ${minProjects} projects, max ${maxTotal} total`);
+    
     const rankedByScore = rankedExperiences.sort((a, b) => b.relevanceScore - a.relevanceScore);
     
     // Separate by type with safety checks
@@ -54,20 +62,21 @@ export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescrip
       return exp && exp.type === 'project';
     });
 
-    // Select top 2 roles/internships and top 3 projects
-    // If we don't have enough of one type, take more from the other
-    const selectedRoles = roles.slice(0, 2);
-    const selectedProjects = projects.slice(0, 3);
+    // Select experiences based on configured minimums
+    const selectedRoles = roles.slice(0, Math.max(minRoles, Math.floor(maxTotal * 0.4)));
+    const selectedProjects = projects.slice(0, Math.max(minProjects, Math.floor(maxTotal * 0.6)));
     
-    // If we have fewer than 5 total, fill up to 5 from remaining experiences
+    // If we have fewer than maxTotal, fill up from remaining experiences
     const selectedIds = new Set([
       ...selectedRoles.map(r => r.experienceIndex),
       ...selectedProjects.map(r => r.experienceIndex)
     ]);
     
     const remaining = rankedByScore.filter(r => !selectedIds.has(r.experienceIndex));
-    const neededCount = Math.max(0, 5 - (selectedRoles.length + selectedProjects.length));
+    const neededCount = Math.max(0, maxTotal - (selectedRoles.length + selectedProjects.length));
     const additional = remaining.slice(0, neededCount);
+    
+    console.log(`✅ Selected: ${selectedRoles.length} roles, ${selectedProjects.length} projects, ${additional.length} additional`);
 
     const selectedRankings = [
       ...selectedRoles,

@@ -14,7 +14,7 @@ const __dirname = path.dirname(__filename);
  */
 export const generateCustomizedResume = async (userId, jobData) => {
   try {
-    const { jobTitle, company, jobDescription } = jobData;
+    const { jobTitle, company, jobDescription, options } = jobData;
 
     // Step 1: Get optimization recommendations
     console.log('🎯 Optimizing resume for job...');
@@ -22,7 +22,8 @@ export const generateCustomizedResume = async (userId, jobData) => {
       userId,
       jobTitle,
       company,
-      jobDescription
+      jobDescription,
+      options
     );
 
     // Step 2: Get user's base resume template
@@ -56,7 +57,12 @@ export const generateCustomizedResume = async (userId, jobData) => {
     const replacements = buildReplacements(optimization, jobData);
 
     // Step 6: Apply modifications to the DOCX
-    await applyResumeModifications(customPath, optimization, replacements);
+    const modificationsApplied = await applyResumeModifications(customPath, optimization, replacements);
+    
+    if (!modificationsApplied) {
+      console.warn('⚠️  No placeholders found in resume template. Resume was cloned but not modified.');
+      console.warn('💡 To enable automatic modifications, add placeholders like {{EXPERIENCES}} to your template.');
+    }
 
     // Step 7: Save to database
     const resumeResult = db.prepare(`
@@ -124,15 +130,25 @@ async function applyResumeModifications(docxPath, optimization, replacements) {
 
     // Get document.xml
     let documentXml = zip.file('word/document.xml').asText();
+    const originalXml = documentXml;
 
     // Apply simple text replacements
+    let replacementsCount = 0;
     Object.entries(replacements).forEach(([search, replace]) => {
+      const before = documentXml;
       documentXml = documentXml.split(search).join(replace);
+      if (before !== documentXml) {
+        replacementsCount++;
+        console.log(`✅ Replaced placeholder: ${search}`);
+      }
     });
 
-    // More sophisticated manipulation could be added here
-    // For now, we're doing basic text replacement
-    // In a production app, you might use more advanced XML manipulation
+    // Check if any modifications were made
+    if (documentXml === originalXml || replacementsCount === 0) {
+      console.warn('⚠️  No placeholders found in resume. Template was cloned without modifications.');
+      console.warn('💡 Add {{EXPERIENCES}} to your resume template where you want experiences inserted.');
+      return false;
+    }
 
     // Update the zip with modified content
     zip.file('word/document.xml', documentXml);
@@ -145,11 +161,10 @@ async function applyResumeModifications(docxPath, optimization, replacements) {
 
     fs.writeFileSync(docxPath, buf);
 
+    console.log(`✅ Applied ${replacementsCount} modifications to resume`);
     return true;
   } catch (error) {
     console.error('Error applying resume modifications:', error);
-    // If modification fails, the cloned file still exists
-    // so we can return it as-is
     return false;
   }
 }
