@@ -49,10 +49,8 @@ export const fetchGitHubRepos = async (username) => {
 
     const repos = await response.json();
     
-    // Filter out forks by default and format the data
-    return repos
-      .filter(repo => !repo.fork)
-      .map(repo => ({
+    // Format the data - include forks but mark them
+    return repos.map(repo => ({
         id: repo.id,
         name: repo.name,
         fullName: repo.full_name,
@@ -67,7 +65,9 @@ export const fetchGitHubRepos = async (username) => {
         pushedAt: repo.pushed_at,
         homepage: repo.homepage,
         size: repo.size,
-        defaultBranch: repo.default_branch
+        defaultBranch: repo.default_branch,
+        isFork: repo.fork,
+        forkParent: repo.parent ? repo.parent.full_name : null
       }));
   } catch (error) {
     console.error('Error fetching GitHub repos:', error);

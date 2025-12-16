@@ -9,8 +9,11 @@ export default function GitHubImportModal({ onClose, onImportComplete }) {
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzed, setAnalyzed] = useState(null);
   const [editingProject, setEditingProject] = useState(null);
+  const [showForks, setShowForks] = useState(true);
 
   const { register, handleSubmit, reset, setValue } = useForm();
+
+  const displayedRepos = repos ? repos.filter(r => showForks || !r.isFork) : [];
 
   const loadRepos = async () => {
     try {
@@ -179,14 +182,29 @@ export default function GitHubImportModal({ onClose, onImportComplete }) {
             </div>
           ) : !analyzed ? (
             <>
-              <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-blue-900">
-                  Found <strong>{repos.length}</strong> repositories. Select which projects to import.
-                </p>
+              <div className="mb-4">
+                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg mb-3">
+                  <p className="text-sm text-blue-900">
+                    Found <strong>{repos.length}</strong> repositories 
+                    ({repos.filter(r => r.isFork).length} forked). Select which projects to import.
+                  </p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="showForks"
+                    checked={showForks}
+                    onChange={(e) => setShowForks(e.target.checked)}
+                    className="h-4 w-4 text-primary-600 rounded"
+                  />
+                  <label htmlFor="showForks" className="text-sm text-gray-700">
+                    Show forked repositories ({repos.filter(r => r.isFork).length})
+                  </label>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 max-h-96 overflow-y-auto">
-                {repos.map(repo => (
+                {displayedRepos.map(repo => (
                   <div
                     key={repo.id}
                     className={`border rounded-lg p-4 cursor-pointer transition-all ${
@@ -205,9 +223,17 @@ export default function GitHubImportModal({ onClose, onImportComplete }) {
                         onClick={(e) => e.stopPropagation()}
                       />
                       <div className="flex-1 ml-3">
-                        <h3 className="font-semibold text-gray-900">{repo.name}</h3>
+                        <div className="flex items-center space-x-2">
+                          <h3 className="font-semibold text-gray-900">{repo.name}</h3>
+                          {repo.isFork && (
+                            <span className="badge bg-gray-200 text-gray-700 text-xs">Fork</span>
+                          )}
+                        </div>
                         {repo.description && (
                           <p className="text-sm text-gray-600 mt-1">{repo.description}</p>
+                        )}
+                        {repo.isFork && repo.forkParent && (
+                          <p className="text-xs text-gray-500 mt-1">Forked from {repo.forkParent}</p>
                         )}
                         <div className="flex items-center space-x-4 mt-2 text-xs text-gray-500">
                           {repo.language && (
