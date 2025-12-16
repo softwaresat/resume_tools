@@ -11,6 +11,9 @@ export default function Generate() {
   const [generatedResume, setGeneratedResume] = useState(null);
   const [applications, setApplications] = useState([]);
   const [hasBaseTemplate, setHasBaseTemplate] = useState(false);
+  const [minRoles, setMinRoles] = useState(2);
+  const [minProjects, setMinProjects] = useState(3);
+  const [maxTotal, setMaxTotal] = useState(5);
 
   useEffect(() => {
     checkBaseTemplate();
@@ -39,7 +42,11 @@ export default function Generate() {
     try {
       setPreviewLoading(true);
       setPreview(null);
-      const response = await generate.previewOptimization(data);
+      const payload = {
+        ...data,
+        options: { minRoles, minProjects, maxTotal }
+      };
+      const response = await generate.previewOptimization(payload);
       setPreview(response.data);
     } catch (error) {
       console.error('Error previewing:', error);
@@ -58,7 +65,11 @@ export default function Generate() {
     try {
       setLoading(true);
       setGeneratedResume(null);
-      const response = await generate.generateResume(data);
+      const payload = {
+        ...data,
+        options: { minRoles, minProjects, maxTotal }
+      };
+      const response = await generate.generateResume(payload);
       setGeneratedResume(response.data);
       loadApplications();
       alert('Resume generated successfully!');
@@ -119,6 +130,45 @@ export default function Generate() {
         <div>
           <div className="card">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Job Details</h2>
+            
+            <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+              <p className="text-sm font-medium text-gray-700 mb-2">Experience Selection Settings</p>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">Min Roles</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    value={minRoles}
+                    onChange={(e) => setMinRoles(parseInt(e.target.value))}
+                    className="input text-sm py-1"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">Min Projects</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    value={minProjects}
+                    onChange={(e) => setMinProjects(parseInt(e.target.value))}
+                    className="input text-sm py-1"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">Max Total</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="15"
+                    value={maxTotal}
+                    onChange={(e) => setMaxTotal(parseInt(e.target.value))}
+                    className="input text-sm py-1"
+                  />
+                </div>
+              </div>
+            </div>
             
             <form className="space-y-4">
               <div>
