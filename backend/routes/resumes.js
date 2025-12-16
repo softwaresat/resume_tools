@@ -5,6 +5,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import db from '../config/db.js';
 import { authMiddleware } from '../middleware/auth.js';
+import * as resumeParser from '../services/resumeParser.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -234,6 +235,110 @@ router.get('/template/base', (req, res) => {
   } catch (error) {
     console.error('Get base template error:', error);
     res.status(500).json({ error: 'Error fetching base template' });
+  }
+});
+
+// Parse resume and extract experiences
+router.post('/:id/parse', async (req, res) => {
+  try {
+    // Get the resume
+    const resume = db.prepare(`
+      SELECT * FROM resumes 
+      WHERE id = ? AND user_id = ?
+    `).get(req.params.id, req.user.id);
+
+    if (!resume) {
+      return res.status(404).json({ error: 'Resume not found' });
+    }
+
+    // Get full file path
+    const filePath = path.join(
+      process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads'),
+      resume.file_path
+    );
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: 'Resume file not found on server' });
+    }
+
+    // Parse the resume
+    const extractedExperiences = await resumeParser.parseResumeExperiences(filePath);
+
+    // Get existing experiences to check for duplicates
+    const existingExperiences = db.prepare(`
+      SELECT * FROM experiences WHERE user_id = ?
+    `).all(req.user.id);
+
+    // Parse JSON fields in existing experiences
+    const parsedExisting = existingExperiences.map(exp => ({
+      ...exp,
+      bullets: JSON.parse(exp.bullets),
+      skills: exp.skills ? JSON.parse(exp.skills) : []
+    }));
+
+    // Mark duplicates
+    const experiencesWithDuplicateInfo = extractedExperiences.map(exp => ({
+      ...exp,
+      isDuplicate: resumeParser.checkDuplicate(exp, parsedExisting)
+    }));
+
+    res.json({
+      message: 'Resume parsed successfully',
+      experiences: experiencesWithDuplicateInfo,
+      totalExtracted: extractedExperiences.length,
+      duplicates: experiencesWithDuplicateInfo.filter(e => e.isDuplicate).length
+    });
+
+  } catch (error) {
+    console.error('Parse resume error:', error);
+    res.status(500).json({ 
+      error: error.message || 'Error parsing resume'
+    });
+  }
+});
+
+// Import experiences from parsed resume
+router.post('/:id/import', async (req, res) => {
+  try {
+    const { experiences } = req.body;
+
+    if (!experiences || !Array.isArray(experiences) || experiences.length === 0) {
+      return res.status(400).json({ error: 'No experiences provided' });
+    }
+
+    // Insert all experiences
+    const stmt = db.prepare(`
+      INSERT INTO experiences (
+        user_id, type, title, company, description, bullets, skills,
+        start_date, end_date, is_validated
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    let importedCount = 0;
+    for (const exp of experiences) {
+      stmt.run(
+        req.user.id,
+        exp.type,
+        exp.title,
+        exp.company,
+        exp.description,
+        JSON.stringify(exp.bullets),
+        exp.skills ? JSON.stringify(exp.skills) : null,
+        exp.start_date,
+        exp.end_date,
+        exp.is_validated ? 1 : 0
+      );
+      importedCount++;
+    }
+
+    res.json({
+      message: `Successfully imported ${importedCount} experiences`,
+      count: importedCount
+    });
+
+  } catch (error) {
+    console.error('Import experiences error:', error);
+    res.status(500).json({ error: 'Error importing experiences' });
   }
 });
 
