@@ -75,11 +75,13 @@ export default function Generate() {
       // Reload applications
       await loadApplications();
       
-      // Show appropriate message based on whether placeholders were applied
-      if (response.data.placeholdersApplied) {
+      // Show appropriate message based on generation method
+      if (response.data.method === 'ats_template') {
+        alert(`✅ Professional resume generated successfully!\n\n${response.data.replacementsCount} experiences included.\nCheck Recent Applications to download.`);
+      } else if (response.data.placeholdersApplied) {
         alert(`✅ Resume generated successfully with ${response.data.replacementsCount} modifications! Check Recent Applications to download.`);
       } else {
-        alert('⚠️ Resume cloned but NOT modified!\n\nYour base template doesn\'t have placeholders like {{EXPERIENCES}}.\n\nSee TEMPLATE_GUIDE.md for instructions on how to set up your template correctly.');
+        alert('⚠️ Resume cloned but NOT modified!\n\nConsider using the ATS template option instead.');
       }
       
       reset();
@@ -138,7 +140,25 @@ export default function Generate() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
           <div className="card">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Job Details</h2>
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Resume Generation Settings</h2>
+            
+            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="flex items-center gap-2 mb-2">
+                <input
+                  type="checkbox"
+                  id="useATSTemplate"
+                  checked={true}
+                  disabled
+                  className="w-4 h-4"
+                />
+                <label htmlFor="useATSTemplate" className="text-sm font-medium text-blue-900">
+                  ✨ Use Clean ATS Template (Recommended)
+                </label>
+              </div>
+              <p className="text-xs text-blue-700 ml-6">
+                Generates a professional, ATS-optimized resume from scratch using your data. No need for placeholders or base templates!
+              </p>
+            </div>
             
             <div className="mb-4 p-3 bg-gray-50 rounded-lg">
               <p className="text-sm font-medium text-gray-700 mb-2">Experience Selection Settings</p>
@@ -178,6 +198,8 @@ export default function Generate() {
                 </div>
               </div>
             </div>
+            
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Job Details</h3>
             
             <form className="space-y-4">
               <div>
