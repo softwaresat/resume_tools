@@ -19,9 +19,11 @@ export const generateCustomizedResume = async (userId, jobData) => {
 
     // Step 1: Get full experience data for selected IDs and optimize bullets
     console.log('📝 Optimizing selected experiences...');
+    console.log('🔍 Received selectedExperiences:', JSON.stringify(selectedExperiences, null, 2));
     const db = (await import('../config/db.js')).default;
     
     const selectedIds = selectedExperiences.map(s => s.id);
+    console.log('🔍 Selected IDs:', selectedIds);
     const placeholders = selectedIds.map(() => '?').join(',');
     
     const experiences = db.prepare(`

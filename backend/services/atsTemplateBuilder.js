@@ -353,13 +353,18 @@ function createEducationEntry(edu, isLast) {
   ];
   
   if (edu.gpa) {
+    // Check if GPA already includes "/4.0" to avoid duplication
+    const gpaText = edu.gpa.toString().includes('/') 
+      ? `GPA: ${edu.gpa}` 
+      : `GPA: ${edu.gpa}/4.0`;
+    
     line2Children.push(
       new TextRun({
         text: '\t',
         size: FONT_SIZES.SMALL
       }),
       new TextRun({
-        text: `GPA: ${edu.gpa}/4.0`,
+        text: gpaText,
         size: FONT_SIZES.SMALL,
         font: 'Calibri',
         bold: true
@@ -380,7 +385,7 @@ function createEducationEntry(edu, isLast) {
     })
   );
   
-  // Line 3 (optional): Relevant Coursework
+  // Line 3 (optional): Relevant Coursework (NO bullet, plain paragraph)
   if (edu.coursework) {
     const courseworkText = Array.isArray(edu.coursework) 
       ? edu.coursework.join(', ') 
@@ -390,7 +395,7 @@ function createEducationEntry(edu, isLast) {
       new Paragraph({
         children: [
           new TextRun({
-            text: 'Relevant Coursework: ',
+            text: '        • Relevant Coursework: ',
             bold: true,
             size: FONT_SIZES.SMALL,
             font: 'Calibri'
@@ -401,14 +406,7 @@ function createEducationEntry(edu, isLast) {
             font: 'Calibri'
           })
         ],
-        spacing: { after: isLast ? SPACING.LIST_END : SPACING.SUBHEADING_AFTER },
-        bullet: {
-          level: 0
-        },
-        indent: {
-          left: convertInchesToTwip(0.15),
-          hanging: convertInchesToTwip(0.15)
-        }
+        spacing: { after: isLast ? SPACING.LIST_END : SPACING.SUBHEADING_AFTER }
       })
     );
   }
