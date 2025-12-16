@@ -106,27 +106,47 @@ ${exp.bullets.join('\n')}
 ---
     `).join('\n');
 
-    const prompt = `Given this job analysis:
-${JSON.stringify(jobAnalysis, null, 2)}
+    const prompt = `You are an expert resume consultant. Rank these experiences for a ${jobAnalysis.jobTitle} position.
 
-And these user experiences:
+Key Skills Required: ${jobAnalysis.keySkills.join(', ')}
+Key Technologies: ${jobAnalysis.keywords.slice(0, 15).join(', ')}
+
 ${experiencesText}
 
-Rank the experiences by relevance to the job (1 being most relevant). Consider:
-1. Skills match
-2. Experience type relevance
-3. Achievement impact
-4. Keyword alignment
+RANKING CRITERIA (in order of importance):
+1. **Technology/Skill Match** (40%): Direct overlap with required skills and technologies
+2. **Project Scope & Impact** (30%): Complexity, scale, real-world usage, team size, measurable outcomes  
+3. **Recency** (15%): More recent experiences weighted higher
+4. **Relevance to Role** (15%): How well it demonstrates capabilities for this specific position
 
-Return a JSON array with this structure:
+QUALITY INDICATORS (boost score):
+- Production/deployed applications with real users
+- Team collaboration and Git workflows
+- Technical depth (architecture, optimization, scale)
+- Quantifiable metrics (users, performance improvements, etc.)
+- Modern tech stack and best practices
+
+RED FLAGS (reduce score):
+- Overly simple/tutorial-level projects (e.g., basic game clones, parody projects)
+- Vague or generic descriptions
+- Outdated or irrelevant technologies
+- No clear impact or learning outcomes
+
+Score from 0-100:
+- 90-100: Perfect match, substantial project, clear impact
+- 70-89: Good match, solid project quality
+- 50-69: Moderate relevance or simpler projects
+- 30-49: Weak relevance or very basic projects
+- 0-29: Not relevant or too rudimentary
+
+Return ONLY a JSON array:
 [
   {
     "experienceIndex": 0,
     "relevanceScore": 95,
     "reasoning": "brief explanation",
     "suggestedOrder": 1
-  },
-  ...
+  }
 ]
 
 Sort by suggestedOrder (most relevant first).`;
