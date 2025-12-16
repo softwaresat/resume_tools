@@ -14,7 +14,7 @@ router.use(authMiddleware);
  */
 router.post('/resume', async (req, res) => {
   try {
-    const { jobTitle, company, jobDescription, options } = req.body;
+    const { jobTitle, company, jobDescription, selectedExperiences } = req.body;
 
     // Validate input
     if (!jobTitle || !company || !jobDescription) {
@@ -23,10 +23,16 @@ router.post('/resume', async (req, res) => {
       });
     }
 
-    // Generate customized resume with optional settings
+    if (!selectedExperiences || selectedExperiences.length === 0) {
+      return res.status(400).json({
+        error: 'Please select at least one experience'
+      });
+    }
+
+    // Generate customized resume with user-selected experiences
     const result = await resumeGenerator.generateCustomizedResume(
       req.user.id,
-      { jobTitle, company, jobDescription, options }
+      { jobTitle, company, jobDescription, selectedExperiences }
     );
 
     res.json({
