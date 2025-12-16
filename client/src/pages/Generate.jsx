@@ -328,46 +328,17 @@ export default function Generate() {
         </div>
 
         <div>
-          {preview && (
+          {preview && preview.allRankedExperiences && preview.allRankedExperiences.length > 0 ? (
+            <ExperienceSelector
+              rankedExperiences={preview.allRankedExperiences}
+              onSelectionChange={setSelectedExperiences}
+            />
+          ) : preview && (
             <div className="card">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">Optimization Preview</h2>
-              
-              <div className="space-y-4">
-                <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                  <h3 className="font-semibold text-green-900 mb-2">Match Score</h3>
-                  <div className="text-3xl font-bold text-green-700">
-                    {preview.matchScore?.score || 0}%
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-2">Top Keywords</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {preview.summary?.topKeywords?.slice(0, 8).map((keyword, idx) => (
-                      <span key={idx} className="badge badge-primary">
-                        {keyword}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-2">
-                    Selected Experiences ({preview.selectedExperiences?.length || 0})
-                  </h3>
-                  <div className="space-y-2">
-                    {preview.selectedExperiences?.slice(0, 5).map((exp) => (
-                      <div key={exp.id} className="p-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-sm">{exp.title}</span>
-                          <span className="badge badge-success">{exp.relevanceScore}%</span>
-                        </div>
-                        <p className="text-xs text-gray-600 mt-1">{exp.reasoning}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <h2 className="text-xl font-bold text-gray-900 mb-4">⚠️ No Experiences Found</h2>
+              <p className="text-gray-600">
+                Please add some experiences or projects first before generating a resume.
+              </p>
             </div>
           )}
 
