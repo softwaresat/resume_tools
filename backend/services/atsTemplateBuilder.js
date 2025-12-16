@@ -71,8 +71,97 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
       );
     }
 
-    // ===== EDUCATION SECTION (if available) =====
-    // Note: We don't have education in the schema yet, so skip for now
+    // ===== EDUCATION SECTION =====
+    if (user.education) {
+      const edu = typeof user.education === 'string' ? JSON.parse(user.education) : user.education;
+      
+      sections.push(
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: 'EDUCATION',
+              bold: true,
+              size: 22,
+              font: 'Latin Modern Roman',
+              underline: {}
+            })
+          ],
+          spacing: { before: 100, after: 80 }
+        })
+      );
+
+      // Degree and University
+      sections.push(
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: edu.degree || 'Bachelor of Science',
+              bold: true,
+              size: 20,
+              font: 'Latin Modern Roman'
+            })
+          ],
+          spacing: { after: 30 }
+        })
+      );
+
+      // University name (italics)
+      sections.push(
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: edu.university || 'University',
+              italics: true,
+              size: 18,
+              font: 'Latin Modern Roman'
+            })
+          ],
+          spacing: { after: 30 }
+        })
+      );
+
+      // Graduation and GPA on one line
+      const eduDetails = [];
+      if (edu.graduation) eduDetails.push(`Expected Graduation: ${edu.graduation}`);
+      if (edu.gpa) eduDetails.push(`GPA: ${edu.gpa}`);
+      
+      if (eduDetails.length > 0) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: eduDetails.join(' | '),
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 40 }
+          })
+        );
+      }
+
+      // Relevant Coursework (if provided)
+      if (edu.coursework) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: 'Relevant Coursework: ',
+                bold: true,
+                size: 18,
+                font: 'Latin Modern Roman'
+              }),
+              new TextRun({
+                text: edu.coursework,
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 60 }
+          })
+        );
+      }
+    }
     
     // ===== EXPERIENCE SECTION =====
     const roles = selectedExperiences.filter(exp => 
@@ -264,22 +353,15 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
       });
     }
 
-    // ===== TECHNICAL SKILLS SECTION =====
-    const allTechnologies = new Set();
-    selectedExperiences.forEach(exp => {
-      if (exp.technologies) {
-        exp.technologies.split(',').forEach(tech => {
-          allTechnologies.add(tech.trim());
-        });
-      }
-    });
-
-    if (allTechnologies.size > 0) {
+    // ===== SKILLS SECTION =====
+    const skills = user.skills ? (typeof user.skills === 'string' ? JSON.parse(user.skills) : user.skills) : null;
+    
+    if (skills) {
       sections.push(
         new Paragraph({
           children: [
             new TextRun({
-              text: 'TECHNICAL SKILLS',
+              text: 'SKILLS',
               bold: true,
               size: 22,
               font: 'Latin Modern Roman',
@@ -287,24 +369,96 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
             })
           ],
           spacing: { before: 100, after: 80 }
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: 'Languages & Technologies: ',
-              bold: true,
-              size: 18,
-              font: 'Latin Modern Roman'
-            }),
-            new TextRun({
-              text: Array.from(allTechnologies).join(', '),
-              size: 18,
-              font: 'Latin Modern Roman'
-            })
-          ],
-          spacing: { after: 80 }
         })
       );
+
+      // Languages
+      if (skills.languages) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: 'Languages: ',
+                bold: true,
+                size: 18,
+                font: 'Latin Modern Roman'
+              }),
+              new TextRun({
+                text: skills.languages,
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 30 }
+          })
+        );
+      }
+
+      // Frameworks & Technologies
+      if (skills.frameworks) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: 'Frameworks & Technologies: ',
+                bold: true,
+                size: 18,
+                font: 'Latin Modern Roman'
+              }),
+              new TextRun({
+                text: skills.frameworks,
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 30 }
+          })
+        );
+      }
+
+      // Certifications
+      if (skills.certifications) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: 'Certifications: ',
+                bold: true,
+                size: 18,
+                font: 'Latin Modern Roman'
+              }),
+              new TextRun({
+                text: skills.certifications,
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 30 }
+          })
+        );
+      }
+
+      // Human Languages
+      if (skills.humanLanguages) {
+        sections.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: 'Human Languages: ',
+                bold: true,
+                size: 18,
+                font: 'Latin Modern Roman'
+              }),
+              new TextRun({
+                text: skills.humanLanguages,
+                size: 18,
+                font: 'Latin Modern Roman'
+              })
+            ],
+            spacing: { after: 60 }
+          })
+        );
+      }
     }
 
     // Create the document with tight margins
