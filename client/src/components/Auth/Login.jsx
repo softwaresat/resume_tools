@@ -14,11 +14,16 @@ export default function Login() {
     try {
       setLoading(true);
       setError('');
+      console.log('Attempting login with:', { ...data, password: '***' });
       const response = await auth.login(data);
+      console.log('Login successful:', response.data);
       handleAuthSuccess(response.data.token, response.data.user);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.error || 'Login failed. Please try again.');
+      console.error('Login error:', err);
+      console.error('Error response:', err.response);
+      const errorMessage = err.response?.data?.error || err.message || 'Login failed. Please try again.';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }

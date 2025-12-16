@@ -17,11 +17,16 @@ export default function Register() {
       setLoading(true);
       setError('');
       const { confirmPassword, ...registerData } = data;
+      console.log('Attempting registration with:', { ...registerData, password: '***' });
       const response = await auth.register(registerData);
+      console.log('Registration successful:', response.data);
       handleAuthSuccess(response.data.token, response.data.user);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.error || 'Registration failed. Please try again.');
+      console.error('Registration error:', err);
+      console.error('Error response:', err.response);
+      const errorMessage = err.response?.data?.error || err.message || 'Registration failed. Please try again.';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
