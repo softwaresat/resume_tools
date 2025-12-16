@@ -196,20 +196,27 @@ export const buildATSResume = async (userId, selectedExperiences, jobData, densi
     if (user.education) {
       sections.push(createSectionTitle('Education'));
       
+      console.log('🎓 Education data (raw):', user.education);
+      
       try {
         const educationData = typeof user.education === 'string' 
           ? JSON.parse(user.education) 
           : user.education;
         
+        console.log('🎓 Education data (parsed):', educationData);
+        
         if (Array.isArray(educationData)) {
           educationData.forEach((edu, index) => {
+            console.log(`  📚 Processing education ${index + 1}:`, edu);
             sections.push(...createEducationEntry(edu, index === educationData.length - 1));
           });
         } else {
           // Single education entry as object
+          console.log('  📚 Processing single education entry:', educationData);
           sections.push(...createEducationEntry(educationData, true));
         }
       } catch (e) {
+        console.error('❌ Error parsing education:', e);
         // Fallback: treat as plain text
         sections.push(
           new Paragraph({
@@ -254,6 +261,12 @@ export const buildATSResume = async (userId, selectedExperiences, jobData, densi
     // Use enhanced skills (with planted keywords) if available, otherwise use user's original skills
     const skillsToUse = jobData.enhancedSkills || user.skills;
     
+    console.log('🔍 Skills debug:', {
+      hasEnhancedSkills: !!jobData.enhancedSkills,
+      hasUserSkills: !!user.skills,
+      skillsToUse: skillsToUse
+    });
+    
     if (skillsToUse) {
       sections.push(createSectionTitle('Technical Skills'));
       
@@ -262,8 +275,10 @@ export const buildATSResume = async (userId, selectedExperiences, jobData, densi
           ? JSON.parse(skillsToUse) 
           : skillsToUse;
         
+        console.log('📊 Parsed skills data:', skillsData);
         sections.push(...createSkillsSection(skillsData));
       } catch (e) {
+        console.error('❌ Error parsing skills:', e);
         sections.push(
           new Paragraph({
             children: [new TextRun({ text: skillsToUse.toString(), size: FONT_SIZES.SMALL })],
@@ -271,6 +286,8 @@ export const buildATSResume = async (userId, selectedExperiences, jobData, densi
           })
         );
       }
+    } else {
+      console.log('⚠️  No skills data available (neither enhanced nor user skills)');
     }
 
     // ===== CREATE DOCUMENT =====
