@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Briefcase, TrendingUp, Plus } from 'lucide-react';
-import { experiences, generate } from '../utils/api';
+import { FileText, Briefcase, TrendingUp, Plus, User } from 'lucide-react';
+import { experiences, generate, auth } from '../utils/api';
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
@@ -9,7 +9,16 @@ export default function Dashboard() {
     totalApplications: 0,
     recentApplications: []
   });
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    full_name: '',
+    phone: '',
+    location: '',
+    github_url: '',
+    linkedin_url: ''
+  });
 
   useEffect(() => {
     loadData();
@@ -17,9 +26,10 @@ export default function Dashboard() {
 
   const loadData = async () => {
     try {
-      const [expResponse, appResponse] = await Promise.all([
+      const [expResponse, appResponse, userResponse] = await Promise.all([
         experiences.getAll(),
-        generate.getApplications()
+        generate.getApplications(),
+        auth.getProfile()
       ]);
 
       setStats({
@@ -27,10 +37,32 @@ export default function Dashboard() {
         totalApplications: appResponse.data.applications.length,
         recentApplications: appResponse.data.applications.slice(0, 5)
       });
+      
+      setUser(userResponse.data);
+      setProfileForm({
+        full_name: userResponse.data.full_name || '',
+        phone: userResponse.data.phone || '',
+        location: userResponse.data.location || '',
+        github_url: userResponse.data.github_url || '',
+        linkedin_url: userResponse.data.linkedin_url || ''
+      });
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleUpdateProfile = async (e) => {
+    e.preventDefault();
+    try {
+      await auth.updateProfile(profileForm);
+      await loadData();
+      setEditingProfile(false);
+      alert('Profile updated successfully!');
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      alert('Failed to update profile');
     }
   };
 
@@ -46,7 +78,129 @@ export default function Dashboard() {
     <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-gray-600 mt-2">Welcome to your ATS resume customization tool</p>
+        <p className="text-gray-600 mt-2">Welcome back, {user?.full_name || user?.username || 'User'}!</p>
+      </div>
+
+      {/* Profile Card */}
+      <div className="card mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="bg-primary-100 p-3 rounded-full">
+              <User className="h-6 w-6 text-primary-600" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">Your Profile</h2>
+              <p className="text-sm text-gray-600">Used for generating ATS-optimized resumes</p>
+            </div>
+          </div>
+          <button
+            onClick={() => setEditingProfile(!editingProfile)}
+            className="text-primary-600 hover:text-primary-700 font-medium text-sm"
+          >
+            {editingProfile ? 'Cancel' : 'Edit'}
+          </button>
+        </div>
+
+        {editingProfile ? (
+          <form onSubmit={handleUpdateProfile} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  value={profileForm.full_name}
+                  onChange={(e) => setProfileForm({ ...profileForm, full_name: e.target.value })}
+                  className="input"
+                  placeholder="John Doe"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                <input
+                  type="tel"
+                  value={profileForm.phone}
+                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                  className="input"
+                  placeholder="+1 (555) 123-4567"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                <input
+                  type="text"
+                  value={profileForm.location}
+                  onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
+                  className="input"
+                  placeholder="San Francisco, CA"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">GitHub URL</label>
+                <input
+                  type="url"
+                  value={profileForm.github_url}
+                  onChange={(e) => setProfileForm({ ...profileForm, github_url: e.target.value })}
+                  className="input"
+                  placeholder="https://github.com/username"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-1">LinkedIn URL</label>
+                <input
+                  type="url"
+                  value={profileForm.linkedin_url}
+                  onChange={(e) => setProfileForm({ ...profileForm, linkedin_url: e.target.value })}
+                  className="input"
+                  placeholder="https://linkedin.com/in/username"
+                />
+              </div>
+            </div>
+            <button type="submit" className="btn btn-primary">
+              Save Profile
+            </button>
+          </form>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div>
+              <span className="font-medium text-gray-600">Email:</span>
+              <span className="ml-2 text-gray-900">{user?.email}</span>
+            </div>
+            {user?.full_name && (
+              <div>
+                <span className="font-medium text-gray-600">Name:</span>
+                <span className="ml-2 text-gray-900">{user.full_name}</span>
+              </div>
+            )}
+            {user?.phone && (
+              <div>
+                <span className="font-medium text-gray-600">Phone:</span>
+                <span className="ml-2 text-gray-900">{user.phone}</span>
+              </div>
+            )}
+            {user?.location && (
+              <div>
+                <span className="font-medium text-gray-600">Location:</span>
+                <span className="ml-2 text-gray-900">{user.location}</span>
+              </div>
+            )}
+            {user?.github_url && (
+              <div>
+                <span className="font-medium text-gray-600">GitHub:</span>
+                <a href={user.github_url} target="_blank" rel="noopener noreferrer" className="ml-2 text-primary-600 hover:underline">
+                  {user.github_url}
+                </a>
+              </div>
+            )}
+            {user?.linkedin_url && (
+              <div>
+                <span className="font-medium text-gray-600">LinkedIn:</span>
+                <a href={user.linkedin_url} target="_blank" rel="noopener noreferrer" className="ml-2 text-primary-600 hover:underline">
+                  {user.linkedin_url}
+                </a>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
