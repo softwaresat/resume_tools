@@ -80,6 +80,7 @@ export const generateCustomizedResume = async (userId, jobData) => {
       resumeId: resumeResult.lastInsertRowid,
       applicationId: jobAppResult.lastInsertRowid,
       filename: customFilename,
+      method: 'placeholder',
       placeholdersApplied: modificationResult.success,
       replacementsCount: modificationResult.count || 0,
       optimization: {
@@ -89,10 +90,10 @@ export const generateCustomizedResume = async (userId, jobData) => {
       }
     };
   } catch (error) {
-    console.error('Error generating customized resume:', error);
+    console.error('Error generating with placeholders:', error);
     throw error;
   }
-};
+}
 
 /**
  * Build text replacements for DOCX modification
