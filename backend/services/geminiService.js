@@ -185,30 +185,32 @@ export const optimizeBulletPoints = async (bullets, keywords, jobContext) => {
     const prompt = `Given these resume bullet points:
 ${bullets.map((b, i) => `${i + 1}. ${b}`).join('\n')}
 
-And these important keywords that should be naturally integrated:
-${keywords.join(', ')}
-
+Relevant keywords to integrate ONLY where natural: ${keywords.join(', ')}
 Job context: ${jobContext}
 
-Optimize each bullet point by:
-1. Ensuring it starts with a strong action verb (if it doesn't, add one)
-2. Subtly incorporating relevant keywords where they fit naturally
-3. Adding or emphasizing quantifiable metrics (numbers, percentages, scale) if missing
-4. Keeping the core meaning and achievements intact
-5. Maintaining professional tone and ATS compatibility
+**CRITICAL RULES:**
+1. **Keep it SHORT**: Maximum 2 lines per bullet (aim for 1-1.5 lines)
+2. **Preserve authenticity**: If a bullet is already good, make MINIMAL changes
+3. **Be context-aware**: Don't add corporate buzzwords (JIRA, Agile, Scrum) to research/academic roles
+4. **Only add keywords that fit naturally**: Don't force-fit technologies that don't belong
+5. **Focus on impact, not process**: Avoid phrases like "tracked via JIRA" or "in an Agile workflow"
 
-Return a JSON array of optimized bullet points:
-["optimized bullet 1", "optimized bullet 2", ...]
+Optimize by:
+- Start with strong action verb if missing
+- Add 1-2 relevant keywords ONLY where they enhance clarity
+- Keep or slightly improve metrics (don't inflate unrealistically)
+- Cut unnecessary words and filler
 
-REQUIREMENTS:
-- Each bullet MUST start with an action verb
-- Each bullet SHOULD have numbers/metrics (add reasonable estimates if missing)
-- Keywords should be integrated naturally
-- Make strategic improvements while preserving authenticity
+Return ONLY a JSON array: ["bullet 1", "bullet 2", ...]
 
-Example transformation:
-Before: "Worked on a web application using React"
-After: "Developed responsive web application using React and Redux, serving 500+ daily users with 95% satisfaction rate"`;
+Example (GOOD):
+Before: "Built a web app with React"
+After: "Developed React dashboard with real-time analytics, serving 1,000+ daily users"
+
+Example (BAD - too long, fake details):
+After: "Architected and developed a scalable full-stack web application using React, Redux, and TypeScript within an Agile framework tracked via JIRA, implementing CI/CD pipelines with Docker and deploying to AWS, resulting in a 40% increase in user engagement"
+
+Keep it CONCISE and REAL.`;
 
     const result = await model.generateContent(prompt);
     const response = await result.response;
@@ -238,7 +240,7 @@ export const generateExperienceDescription = async (experienceData, jobContext =
   try {
     const model = genAI.getGenerativeModel({ model: MODELS.FLASH });
 
-    const prompt = `Generate a professional resume experience description based on this information:
+    const prompt = `Generate professional resume bullets for this experience:
 
 Title: ${experienceData.title}
 Type: ${experienceData.type}
@@ -248,27 +250,31 @@ ${jobContext ? `Job Context: ${jobContext}` : ''}
 
 Return JSON:
 {
-  "description": "1-2 sentence professional description",
-  "bullets": ["bullet 1", "bullet 2", "bullet 3", "bullet 4"]
+  "description": "1 sentence description",
+  "bullets": ["bullet 1", "bullet 2", "bullet 3"]
 }
 
-CRITICAL REQUIREMENTS FOR BULLET POINTS:
-1. MUST start with strong action verbs: Developed, Engineered, Implemented, Built, Designed, Optimized, Led, Created, etc.
-2. MUST include quantifiable metrics: numbers, percentages, timeframes, scales
-3. Structure: [Action Verb] + [What] + [Technologies] + [Measurable Impact]
+**CRITICAL RULES:**
+1. **CONCISE**: Each bullet maximum 1.5 lines (aim for 1 line)
+2. **CONTEXT-APPROPRIATE**: 
+   - Research/Academic: Focus on technical contributions, algorithms, data, publications
+   - Corporate/Internship: Focus on systems, user impact, business metrics
+   - Project: Focus on features, tech stack, measurable results
+3. **NO GENERIC BUZZWORDS**: Don't mention JIRA, Agile, Scrum, Git unless directly relevant
+4. **AUTHENTIC METRICS**: Use realistic numbers, don't inflate
 
-GOOD Examples:
-- "Developed REST API using Node.js and Express handling 50,000+ requests/day with 99.5% uptime"
-- "Implemented automated CI/CD pipeline reducing deployment time from 2 hours to 15 minutes"
-- "Built React dashboard displaying real-time analytics for 1,000+ daily users across 5 countries"
-- "Optimized database queries with PostgreSQL indexing, improving response time by 75%"
+Structure: [Action Verb] + [Core Work] + [Tech] + [Impact]
 
-BAD Examples (NEVER do this):
-- "Responsible for developing features" (vague, no metrics)
-- "Worked with the team" (no action verb, no specifics)
-- "Used React and Node.js" (passive, no impact)
+GOOD (Concise & Real):
+- "Engineered ML transformer model using PyTorch to segment visual cortex, reducing error by 15% across 500+ MRI scans"
+- "Built React dashboard with real-time analytics, increasing user engagement by 25%"
+- "Optimized PostgreSQL queries with indexing, improving response time by 70%"
 
-Generate 3-4 bullet points with realistic metrics based on the role type and skills.`;
+BAD (Too long, fake details):
+- "Directed over 20+ ML experiments and ablation studies tracked via JIRA in an Agile workflow, leveraging Git and TensorFlow to analyze core model components"
+- "Collaborated with cross-functional teams using Agile methodologies to deliver features"
+
+Generate 3 bullets. Keep them SHORT and AUTHENTIC for the role type.`;
 
     const result = await model.generateContent(prompt);
     const response = await result.response;
