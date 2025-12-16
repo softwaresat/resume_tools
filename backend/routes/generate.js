@@ -71,28 +71,15 @@ router.post('/preview', async (req, res) => {
       options
     );
 
-    // Calculate match score
-    const matchScore = resumeOptimizer.calculateJobMatchScore(
-      optimization.selectedExperiences,
-      optimization.jobAnalysis
+    // NEW: Get ALL ranked experiences instead
+    const result = await resumeOptimizer.getRankedExperiences(
+      req.user.id,
+      jobTitle,
+      company,
+      jobDescription
     );
 
-    res.json({
-      jobAnalysis: optimization.jobAnalysis,
-      selectedExperiences: optimization.selectedExperiences.map(exp => ({
-        id: exp.id,
-        title: exp.title,
-        company: exp.company,
-        type: exp.type,
-        relevanceScore: exp.relevanceScore,
-        reasoning: exp.reasoning,
-        originalBullets: exp.originalBullets,
-        optimizedBullets: exp.optimizedBullets,
-        suggestedOrder: exp.suggestedOrder
-      })),
-      summary: optimization.optimizationSummary,
-      matchScore
-    });
+    res.json(result);
   } catch (error) {
     console.error('Preview optimization error:', error);
     res.status(500).json({
