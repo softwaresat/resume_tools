@@ -14,7 +14,7 @@ router.use(authMiddleware);
  */
 router.post('/resume', async (req, res) => {
   try {
-    const { jobTitle, company, jobDescription, selectedExperiences } = req.body;
+    const { jobTitle, company, jobDescription, selectedExperiences, jobUrl } = req.body;
 
     // Validate input
     if (!jobTitle || !company || !jobDescription) {
@@ -32,7 +32,7 @@ router.post('/resume', async (req, res) => {
     // Generate customized resume with user-selected experiences
     const result = await resumeGenerator.generateCustomizedResume(
       req.user.id,
-      { jobTitle, company, jobDescription, selectedExperiences }
+      { jobTitle, company, jobDescription, selectedExperiences, jobUrl }
     );
 
     res.json({
@@ -138,6 +138,35 @@ router.delete('/applications/:id', async (req, res) => {
 });
 
 /**
+ * Update application status
+ * PATCH /api/generate/applications/:id/status
+ */
+router.patch('/applications/:id/status', async (req, res) => {
+  try {
+    const { status } = req.body;
+    
+    if (!status) {
+      return res.status(400).json({ error: 'Status is required' });
+    }
+    
+    const updated = await resumeGenerator.updateApplicationStatus(
+      req.params.id,
+      req.user.id,
+      status
+    );
+
+    if (!updated) {
+      return res.status(404).json({ error: 'Application not found' });
+    }
+
+    res.json({ message: 'Application status updated successfully', status });
+  } catch (error) {
+    console.error('Update status error:', error);
+    res.status(500).json({ error: error.message || 'Error updating status' });
+  }
+});
+
+/**
  * Regenerate a resume for an existing application
  * POST /api/generate/applications/:id/regenerate
  */
@@ -157,7 +186,7 @@ router.post('/applications/:id/regenerate', async (req, res) => {
     });
   } catch (error) {
     console.error('Regenerate resume error:', error);
-    res.status(500).json({ error: 'Error regenerating resume' });
+    res.status(500).json({ error: error.message || 'Error regenerating resume' });
   }
 });
 

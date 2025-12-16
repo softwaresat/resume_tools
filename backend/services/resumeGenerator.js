@@ -15,7 +15,7 @@ const __dirname = path.dirname(__filename);
  */
 export const generateCustomizedResume = async (userId, jobData) => {
   try {
-    const { jobTitle, company, jobDescription, selectedExperiences, useATSTemplate = true, fontDensity = 'auto' } = jobData;
+    const { jobTitle, company, jobDescription, selectedExperiences, useATSTemplate = true, fontDensity = 'auto', jobUrl = null } = jobData;
 
     // Step 1: Get full experience data for selected IDs and optimize bullets
     console.log('📝 Optimizing selected experiences...');
@@ -83,10 +83,10 @@ export const generateCustomizedResume = async (userId, jobData) => {
 
     if (useATSTemplate) {
       console.log('📄 Using clean ATS template');
-      return await generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimizationData, fontDensity);
+      return await generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimizationData, fontDensity, jobUrl);
     } else {
       console.log('📝 Using placeholder-based modification (legacy)');
-      return await generateWithPlaceholders(userId, jobTitle, company, jobDescription, optimizationData);
+      return await generateWithPlaceholders(userId, jobTitle, company, jobDescription, optimizationData, jobUrl);
     }
   } catch (error) {
     console.error('Error generating customized resume:', error);
@@ -97,7 +97,7 @@ export const generateCustomizedResume = async (userId, jobData) => {
 /**
  * Generate resume using clean ATS template (RECOMMENDED)
  */
-async function generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimization, fontDensity = 'auto') {
+async function generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimization, fontDensity = 'auto', jobUrl = null) {
   try {
     const uploadsDir = path.join(process.cwd(), 'uploads');
     if (!fs.existsSync(uploadsDir)) {
@@ -128,9 +128,9 @@ async function generateWithATSTemplate(userId, jobTitle, company, jobDescription
     `).run(userId, customFilename, `Resume_${company}_${jobTitle}.docx`);
 
     const jobAppResult = db.prepare(`
-      INSERT INTO job_applications (user_id, job_title, company, job_description, generated_resume_id)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(userId, jobTitle, company, jobDescription, resumeResult.lastInsertRowid);
+      INSERT INTO job_applications (user_id, job_title, company, job_description, generated_resume_id, job_url)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(userId, jobTitle, company, jobDescription, resumeResult.lastInsertRowid, jobUrl);
 
     console.log('✅ ATS resume generated successfully!');
 
@@ -157,7 +157,7 @@ async function generateWithATSTemplate(userId, jobTitle, company, jobDescription
 /**
  * Generate resume using placeholder modification (LEGACY)
  */
-async function generateWithPlaceholders(userId, jobTitle, company, jobDescription, optimization) {
+async function generateWithPlaceholders(userId, jobTitle, company, jobDescription, optimization, jobUrl = null) {
   try {
     // Get user's base resume template
     const baseResume = db.prepare(`
@@ -200,9 +200,9 @@ async function generateWithPlaceholders(userId, jobTitle, company, jobDescriptio
     `).run(userId, customFilename, `Resume_${company}_${jobTitle}.docx`);
 
     const jobAppResult = db.prepare(`
-      INSERT INTO job_applications (user_id, job_title, company, job_description, generated_resume_id)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(userId, jobTitle, company, jobDescription, resumeResult.lastInsertRowid);
+      INSERT INTO job_applications (user_id, job_title, company, job_description, generated_resume_id, job_url)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(userId, jobTitle, company, jobDescription, resumeResult.lastInsertRowid, jobUrl);
 
     return {
       success: true,
@@ -313,7 +313,7 @@ export const getJobApplications = async (userId) => {
         r.original_filename
       FROM job_applications ja
       LEFT JOIN resumes r ON ja.generated_resume_id = r.id
-      WHERE ja.user_id = ?
+      WHERE ja.user_id = ? AND ja.deleted_at IS NULL
       ORDER BY ja.created_at DESC
     `).all(userId);
 
@@ -355,37 +355,18 @@ export const getJobApplication = async (userId, applicationId) => {
  */
 export const deleteApplication = async (applicationId, userId) => {
   try {
-    // Get the application first to find the resume
-    const application = db.prepare(`
-      SELECT ja.*, r.file_path
-      FROM job_applications ja
-      LEFT JOIN resumes r ON ja.generated_resume_id = r.id
-      WHERE ja.id = ? AND ja.user_id = ?
-    `).get(applicationId, userId);
+    // Soft delete - just mark as deleted instead of removing from database
+    const result = db.prepare(`
+      UPDATE job_applications 
+      SET deleted_at = CURRENT_TIMESTAMP 
+      WHERE id = ? AND user_id = ? AND deleted_at IS NULL
+    `).run(applicationId, userId);
 
-    if (!application) {
+    if (result.changes === 0) {
       return false;
     }
 
-    // Delete the resume file if it exists
-    if (application.file_path) {
-      const uploadsDir = path.join(process.cwd(), 'uploads');
-      const filePath = path.join(uploadsDir, application.file_path);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-        console.log('🗑️  Deleted resume file:', application.file_path);
-      }
-    }
-
-    // Delete the resume from database
-    if (application.generated_resume_id) {
-      db.prepare('DELETE FROM resumes WHERE id = ?').run(application.generated_resume_id);
-    }
-
-    // Delete the job application
-    db.prepare('DELETE FROM job_applications WHERE id = ?').run(applicationId);
-
-    console.log('✅ Application deleted successfully');
+    console.log('✅ Application marked as deleted');
     return true;
   } catch (error) {
     console.error('Error deleting application:', error);
@@ -542,10 +523,40 @@ async function mergeKeywordsIntoSkills(userId, keywords) {
   }
 }
 
+/**
+ * Update application status
+ */
+export const updateApplicationStatus = async (applicationId, userId, status) => {
+  try {
+    const validStatuses = ['in_progress', 'rejected', 'offer_received'];
+    
+    if (!validStatuses.includes(status)) {
+      throw new Error(`Invalid status. Must be one of: ${validStatuses.join(', ')}`);
+    }
+
+    const result = db.prepare(`
+      UPDATE job_applications 
+      SET status = ? 
+      WHERE id = ? AND user_id = ? AND deleted_at IS NULL
+    `).run(status, applicationId, userId);
+
+    if (result.changes === 0) {
+      return false;
+    }
+
+    console.log(`✅ Application status updated to: ${status}`);
+    return true;
+  } catch (error) {
+    console.error('Error updating application status:', error);
+    throw error;
+  }
+};
+
 export default {
   generateCustomizedResume,
   getJobApplications,
   getJobApplication,
   deleteApplication,
+  updateApplicationStatus,
   regenerateResume
 };

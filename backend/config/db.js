@@ -83,6 +83,26 @@ const initDatabase = () => {
     )
   `);
 
+  // Migrations for job_applications table
+  const addColumnIfNotExists = (table, column, definition) => {
+    try {
+      const tableInfo = db.prepare(`PRAGMA table_info(${table})`).all();
+      const columnExists = tableInfo.some(col => col.name === column);
+      
+      if (!columnExists) {
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+        console.log(`✅ Added column ${column} to ${table}`);
+      }
+    } catch (error) {
+      console.error(`Error adding column ${column}:`, error);
+    }
+  };
+
+  // Add new columns for application tracking
+  addColumnIfNotExists('job_applications', 'status', "TEXT DEFAULT 'in_progress' CHECK(status IN ('in_progress', 'rejected', 'offer_received'))");
+  addColumnIfNotExists('job_applications', 'job_url', 'TEXT');
+  addColumnIfNotExists('job_applications', 'deleted_at', 'DATETIME');
+
   console.log('✅ Database schema initialized');
 };
 
