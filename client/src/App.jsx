@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard';
 import Experiences from './pages/Experiences';
 import Resumes from './pages/Resumes';
 import Generate from './pages/Generate';
+import Applications from './pages/Applications';
 import { isAuthenticated } from './utils/auth';
 
 function App() {
@@ -62,6 +63,16 @@ function App() {
             <ProtectedRoute>
               <Layout>
                 <Generate />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/applications"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <Applications />
               </Layout>
             </ProtectedRoute>
           }

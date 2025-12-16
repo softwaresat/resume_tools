@@ -47,6 +47,12 @@ export default function Header() {
             >
               Generate
             </Link>
+            <Link
+              to="/applications"
+              className="text-gray-700 hover:text-primary-600 px-3 py-2 rounded-md text-sm font-medium transition-colors"
+            >
+              Applications
+            </Link>
           </nav>
 
           <div className="flex items-center space-x-4">
