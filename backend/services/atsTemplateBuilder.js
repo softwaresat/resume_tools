@@ -9,16 +9,16 @@ import db from '../config/db.js';
  * https://github.com/jakegut/resume
  */
 
-// Font sizes (in half-points for docx)
-const FONT_SIZES = {
-  HUGE: 34,      // Name
-  LARGE: 24,     // Section titles
+// Base font sizes (in half-points for docx)
+const BASE_FONT_SIZES = {
+  HUGE: 34,      // Name (17pt)
+  LARGE: 24,     // Section titles (12pt)
   NORMAL: 22,    // 11pt body text
   SMALL: 20      // 10pt for dates, subtitles
 };
 
-// Spacing (in twentieths of a point - "twips")
-const SPACING = {
+// Base spacing (in twentieths of a point - "twips")
+const BASE_SPACING = {
   SECTION_BEFORE: 80,   // -4pt in LaTeX ≈ 80 twips before
   SECTION_AFTER: 100,   // -5pt after rule
   SUBHEADING_BEFORE: 40, // -2pt
@@ -28,10 +28,64 @@ const SPACING = {
   HEADER_AFTER: 20      // 1pt after name
 };
 
+// Current font sizes and spacing (will be set dynamically)
+let FONT_SIZES = { ...BASE_FONT_SIZES };
+let SPACING = { ...BASE_SPACING };
+
+/**
+ * Scale font sizes and spacing based on density setting
+ * @param {string} density - 'compact' (-1pt), 'normal' (0), 'spacious' (+1pt), or 'auto'
+ * @param {number} experienceCount - Number of experiences (for auto-scaling)
+ */
+function setScaledSizes(density = 'normal', experienceCount = 5) {
+  let scaleFactor = 0; // in half-points
+  
+  if (density === 'auto') {
+    // Auto-scale based on content amount
+    if (experienceCount >= 7) {
+      scaleFactor = -4; // Very compact (-2pt)
+    } else if (experienceCount >= 6) {
+      scaleFactor = -2; // Compact (-1pt)
+    } else {
+      scaleFactor = 0; // Normal
+    }
+  } else if (density === 'compact') {
+    scaleFactor = -2; // -1pt
+  } else if (density === 'very-compact') {
+    scaleFactor = -4; // -2pt
+  } else if (density === 'spacious') {
+    scaleFactor = 2; // +1pt
+  }
+  
+  FONT_SIZES = {
+    HUGE: Math.max(28, BASE_FONT_SIZES.HUGE + scaleFactor * 2), // Scale name more
+    LARGE: Math.max(20, BASE_FONT_SIZES.LARGE + scaleFactor),
+    NORMAL: Math.max(18, BASE_FONT_SIZES.NORMAL + scaleFactor),
+    SMALL: Math.max(16, BASE_FONT_SIZES.SMALL + scaleFactor)
+  };
+  
+  const spacingScale = 1 + (scaleFactor / 20); // Proportional spacing reduction
+  SPACING = {
+    SECTION_BEFORE: Math.max(40, Math.round(BASE_SPACING.SECTION_BEFORE * spacingScale)),
+    SECTION_AFTER: Math.max(60, Math.round(BASE_SPACING.SECTION_AFTER * spacingScale)),
+    SUBHEADING_BEFORE: Math.max(20, Math.round(BASE_SPACING.SUBHEADING_BEFORE * spacingScale)),
+    SUBHEADING_AFTER: Math.max(80, Math.round(BASE_SPACING.SUBHEADING_AFTER * spacingScale)),
+    ITEM_AFTER: Math.max(20, Math.round(BASE_SPACING.ITEM_AFTER * spacingScale)),
+    LIST_END: Math.max(60, Math.round(BASE_SPACING.LIST_END * spacingScale)),
+    HEADER_AFTER: Math.max(10, Math.round(BASE_SPACING.HEADER_AFTER * spacingScale))
+  };
+  
+  return { FONT_SIZES, SPACING };
+}
+
 /**
  * Build a Jake's Resume style document
+ * @param {number} userId - User ID
+ * @param {Array} selectedExperiences - Selected experiences
+ * @param {Object} jobData - Job data
+ * @param {string} density - Font density: 'auto', 'compact', 'normal', 'spacious'
  */
-export const buildATSResume = async (userId, selectedExperiences, jobData) => {
+export const buildATSResume = async (userId, selectedExperiences, jobData, density = 'auto') => {
   try {
     // Get user profile
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
@@ -40,7 +94,12 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
       throw new Error('User not found');
     }
 
-    console.log('📄 Building Jake-style ATS resume (exact LaTeX replica)...');
+    // Set scaled font sizes and spacing based on content amount
+    const experienceCount = selectedExperiences.length;
+    setScaledSizes(density, experienceCount);
+    
+    console.log(`📄 Building Jake-style ATS resume (density: ${density}, ${experienceCount} items)...`);
+    console.log(`📏 Font sizes: Name=${FONT_SIZES.HUGE/2}pt, Body=${FONT_SIZES.NORMAL/2}pt, Small=${FONT_SIZES.SMALL/2}pt`);
 
     const sections = [];
 
@@ -623,10 +682,11 @@ function createSkillsSection(skillsData) {
 
 /**
  * Main export function - generates the file
+ * @param {string} density - Font density: 'auto' (default), 'compact', 'normal', 'spacious'
  */
-export const generateATSResumeFile = async (userId, selectedExperiences, jobData, outputPath) => {
+export const generateATSResumeFile = async (userId, selectedExperiences, jobData, outputPath, density = 'auto') => {
   try {
-    const doc = await buildATSResume(userId, selectedExperiences, jobData);
+    const doc = await buildATSResume(userId, selectedExperiences, jobData, density);
     const buffer = await Packer.toBuffer(doc);
     fs.writeFileSync(outputPath, buffer);
     console.log(`✅ Resume saved to ${outputPath}`);

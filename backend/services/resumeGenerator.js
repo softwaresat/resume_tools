@@ -15,7 +15,7 @@ const __dirname = path.dirname(__filename);
  */
 export const generateCustomizedResume = async (userId, jobData) => {
   try {
-    const { jobTitle, company, jobDescription, selectedExperiences, useATSTemplate = true } = jobData;
+    const { jobTitle, company, jobDescription, selectedExperiences, useATSTemplate = true, fontDensity = 'auto' } = jobData;
 
     // Step 1: Get full experience data for selected IDs and optimize bullets
     console.log('📝 Optimizing selected experiences...');
@@ -75,7 +75,7 @@ export const generateCustomizedResume = async (userId, jobData) => {
 
     if (useATSTemplate) {
       console.log('📄 Using clean ATS template');
-      return await generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimizationData);
+      return await generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimizationData, fontDensity);
     } else {
       console.log('📝 Using placeholder-based modification (legacy)');
       return await generateWithPlaceholders(userId, jobTitle, company, jobDescription, optimizationData);
@@ -89,7 +89,7 @@ export const generateCustomizedResume = async (userId, jobData) => {
 /**
  * Generate resume using clean ATS template (RECOMMENDED)
  */
-async function generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimization) {
+async function generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimization, fontDensity = 'auto') {
   try {
     const uploadsDir = path.join(process.cwd(), 'uploads');
     if (!fs.existsSync(uploadsDir)) {
@@ -104,12 +104,13 @@ async function generateWithATSTemplate(userId, jobTitle, company, jobDescription
     const customPath = path.join(uploadsDir, customFilename);
 
     // Build ATS-optimized resume from scratch
-    console.log('🏗️  Building ATS-optimized resume...');
+    console.log(`🏗️  Building ATS-optimized resume (density: ${fontDensity})...`);
     await atsTemplateBuilder.generateATSResumeFile(
       userId,
       optimization.selectedExperiences,
       { jobTitle, company, jobDescription },
-      customPath
+      customPath,
+      fontDensity
     );
 
     // Save to database
