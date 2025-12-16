@@ -377,7 +377,7 @@ export const deleteApplication = async (applicationId, userId) => {
 /**
  * Regenerate a resume for an existing application
  */
-export const regenerateResume = async (applicationId, userId, options = {}) => {
+export const regenerateResume = async (applicationId, userId, selectedExperiences, options = {}) => {
   try {
     // Get the existing application
     const application = await getJobApplication(userId, applicationId);
@@ -386,17 +386,27 @@ export const regenerateResume = async (applicationId, userId, options = {}) => {
       throw new Error('Application not found');
     }
 
-    // Delete the old resume
-    await deleteApplication(applicationId, userId);
+    if (!selectedExperiences || selectedExperiences.length === 0) {
+      throw new Error('selectedExperiences is required for regeneration');
+    }
 
     // Generate a new resume with the same job details
     const result = await generateCustomizedResume(userId, {
       jobTitle: application.job_title,
       company: application.company,
       jobDescription: application.job_description,
-      options,
+      jobUrl: application.job_url,
+      selectedExperiences,
+      ...options,
       useATSTemplate: true
     });
+
+    // Update the old application's resume_id to point to the new resume
+    db.prepare(`
+      UPDATE job_applications 
+      SET generated_resume_id = ? 
+      WHERE id = ?
+    `).run(result.resumeId, applicationId);
 
     console.log('✅ Resume regenerated successfully');
     return result;

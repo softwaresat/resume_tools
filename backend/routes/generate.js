@@ -172,11 +172,18 @@ router.patch('/applications/:id/status', async (req, res) => {
  */
 router.post('/applications/:id/regenerate', async (req, res) => {
   try {
-    const { options } = req.body;
+    const { selectedExperiences, options } = req.body;
+    
+    if (!selectedExperiences || selectedExperiences.length === 0) {
+      return res.status(400).json({ 
+        error: 'selectedExperiences is required for regeneration' 
+      });
+    }
     
     const result = await resumeGenerator.regenerateResume(
       req.params.id,
       req.user.id,
+      selectedExperiences,
       options
     );
 
