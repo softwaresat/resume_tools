@@ -1,7 +1,7 @@
 import express from 'express';
 import bcrypt from 'bcrypt';
 import db from '../config/db.js';
-import { generateToken } from '../middleware/auth.js';
+import { generateToken, authMiddleware } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -99,18 +99,9 @@ router.post('/login', async (req, res) => {
 });
 
 // Get current user profile
-router.get('/me', async (req, res) => {
+router.get('/me', authMiddleware, async (req, res) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ error: 'No token provided' });
-    }
-
-    const token = authHeader.substring(7);
-    const jwt = (await import('jsonwebtoken')).default;
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'default_secret_change_this');
-
-    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url FROM users WHERE id = ?').get(decoded.id);
+    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url FROM users WHERE id = ?').get(req.user.id);
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -119,22 +110,13 @@ router.get('/me', async (req, res) => {
     res.json(user);
   } catch (error) {
     console.error('Get user error:', error);
-    res.status(401).json({ error: 'Invalid token' });
+    res.status(500).json({ error: 'Failed to get user data' });
   }
 });
 
 // Update user profile
-router.put('/profile', async (req, res) => {
+router.put('/profile', authMiddleware, async (req, res) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ error: 'No token provided' });
-    }
-
-    const token = authHeader.substring(7);
-    const jwt = (await import('jsonwebtoken')).default;
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'default_secret_change_this');
-
     const { name, full_name, phone, location, github_url, linkedin_url } = req.body;
 
     db.prepare(`
@@ -146,9 +128,9 @@ router.put('/profile', async (req, res) => {
           github_url = COALESCE(?, github_url),
           linkedin_url = COALESCE(?, linkedin_url)
       WHERE id = ?
-    `).run(name, full_name, phone, location, github_url, linkedin_url, decoded.id);
+    `).run(name, full_name, phone, location, github_url, linkedin_url, req.user.id);
 
-    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url FROM users WHERE id = ?').get(decoded.id);
+    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url FROM users WHERE id = ?').get(req.user.id);
 
     res.json({
       message: 'Profile updated successfully',
