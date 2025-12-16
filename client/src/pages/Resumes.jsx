@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Upload, Download, Trash2, FileText, Star, StarOff } from 'lucide-react';
+import { Upload, Download, Trash2, FileText, Star, StarOff, Import } from 'lucide-react';
 import { resumes } from '../utils/api';
+import ImportModal from '../components/Resume/ImportModal';
 
 export default function Resumes() {
   const [resumeList, setResumeList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [selectedResumeId, setSelectedResumeId] = useState(null);
 
   useEffect(() => {
     loadResumes();
@@ -84,6 +87,18 @@ export default function Resumes() {
       console.error('Error deleting resume:', error);
       alert('Failed to delete resume');
     }
+  };
+
+  const handleImport = (id) => {
+    setSelectedResumeId(id);
+    setImportModalOpen(true);
+  };
+
+  const handleImportComplete = () => {
+    setImportModalOpen(false);
+    setSelectedResumeId(null);
+    // Optionally navigate to experiences page
+    alert('Experiences imported! Go to the Experiences page to review them.');
   };
 
   if (loading) {
@@ -177,6 +192,13 @@ export default function Resumes() {
                   </div>
 
                   <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => handleImport(resume.id)}
+                      className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                      title="Import experiences from this resume"
+                    >
+                      <Import className="h-5 w-5" />
+                    </button>
                     {!resume.is_base_template && (
                       <button
                         onClick={() => handleSetTemplate(resume.id)}
@@ -208,6 +230,14 @@ export default function Resumes() {
             ))}
           </div>
         </>
+      )}
+
+      {importModalOpen && (
+        <ImportModal
+          resumeId={selectedResumeId}
+          onClose={() => setImportModalOpen(false)}
+          onImportComplete={handleImportComplete}
+        />
       )}
     </div>
   );
