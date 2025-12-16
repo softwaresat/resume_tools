@@ -57,9 +57,9 @@ export const generateCustomizedResume = async (userId, jobData) => {
     const replacements = buildReplacements(optimization, jobData);
 
     // Step 6: Apply modifications to the DOCX
-    const modificationsApplied = await applyResumeModifications(customPath, optimization, replacements);
+    const modificationResult = await applyResumeModifications(customPath, optimization, replacements);
     
-    if (!modificationsApplied) {
+    if (!modificationResult.success) {
       console.warn('⚠️  No placeholders found in resume template. Resume was cloned but not modified.');
       console.warn('💡 To enable automatic modifications, add placeholders like {{EXPERIENCES}} to your template.');
     }
@@ -147,7 +147,7 @@ async function applyResumeModifications(docxPath, optimization, replacements) {
     if (documentXml === originalXml || replacementsCount === 0) {
       console.warn('⚠️  No placeholders found in resume. Template was cloned without modifications.');
       console.warn('💡 Add {{EXPERIENCES}} to your resume template where you want experiences inserted.');
-      return false;
+      return { success: false, count: 0 };
     }
 
     // Update the zip with modified content
@@ -162,10 +162,10 @@ async function applyResumeModifications(docxPath, optimization, replacements) {
     fs.writeFileSync(docxPath, buf);
 
     console.log(`✅ Applied ${replacementsCount} modifications to resume`);
-    return true;
+    return { success: true, count: replacementsCount };
   } catch (error) {
     console.error('Error applying resume modifications:', error);
-    return false;
+    return { success: false, count: 0 };
   }
 }
 
