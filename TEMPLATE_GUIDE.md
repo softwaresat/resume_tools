@@ -122,3 +122,4 @@ Check the console logs when generating - they'll tell you if:
 - ⚠️ No placeholders detected (template cloned without modifications)
 - 📊 How many roles, projects, and experiences were selected
 
+

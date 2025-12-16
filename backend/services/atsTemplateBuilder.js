@@ -1,12 +1,32 @@
-import { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, convertInchesToTwip, TabStopType, TabStopPosition } from 'docx';
+import { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, convertInchesToTwip, TabStopType, TabStopPosition, HeadingLevel } from 'docx';
 import fs from 'fs';
 import path from 'path';
 import db from '../config/db.js';
 
 /**
- * Jake's Resume Style - ATS-Optimized DOCX Template Builder
- * Clean, professional, one-page focused design
+ * Jake's Resume Style - EXACT LaTeX Replication
+ * Matches Jake Gutierrez's LaTeX template spacing, fonts, and formatting
+ * https://github.com/jakegut/resume
  */
+
+// Font sizes (in half-points for docx)
+const FONT_SIZES = {
+  HUGE: 34,      // Name
+  LARGE: 24,     // Section titles
+  NORMAL: 22,    // 11pt body text
+  SMALL: 20      // 10pt for dates, subtitles
+};
+
+// Spacing (in twentieths of a point - "twips")
+const SPACING = {
+  SECTION_BEFORE: 80,   // -4pt in LaTeX ≈ 80 twips before
+  SECTION_AFTER: 100,   // -5pt after rule
+  SUBHEADING_BEFORE: 40, // -2pt
+  SUBHEADING_AFTER: 140, // -7pt
+  ITEM_AFTER: 40,       // -2pt
+  LIST_END: 100,        // -5pt
+  HEADER_AFTER: 20      // 1pt after name
+};
 
 /**
  * Build a Jake's Resume style document
@@ -20,45 +40,56 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
       throw new Error('User not found');
     }
 
-    console.log('📄 Building Jake-style ATS resume...');
+    console.log('📄 Building Jake-style ATS resume (exact LaTeX replica)...');
 
     const sections = [];
 
-    // ===== HEADER SECTION =====
-    // Name (Large, Bold, Centered)
+    // ===== HEADER (CENTERED) =====
+    // Name - Huge, Bold, Small Caps effect
     sections.push(
       new Paragraph({
         children: [
           new TextRun({
-            text: user.full_name || user.name || user.email.split('@')[0],
+            text: (user.full_name || user.name || user.email.split('@')[0]).toUpperCase(),
             bold: true,
-            size: 28, // 14pt
-            font: 'Latin Modern Roman'
+            size: FONT_SIZES.HUGE,
+            font: 'Calibri' // Closest to LaTeX Computer Modern
           })
         ],
         alignment: AlignmentType.CENTER,
-        spacing: { after: 60 }
+        spacing: { after: SPACING.HEADER_AFTER }
       })
     );
 
-    // Contact Info (Centered, with bullet separators)
+    // Contact Info - Single line with pipes
     const contactParts = [];
     if (user.phone) contactParts.push(user.phone);
     if (user.email) contactParts.push(user.email);
-    if (user.location) contactParts.push(user.location);
-    if (user.linkedin_url) contactParts.push(user.linkedin_url.replace('https://linkedin.com/in/', 'linkedin.com/in/').replace('https://www.linkedin.com/in/', 'linkedin.com/in/'));
-    if (user.github_url) contactParts.push(user.github_url.replace('https://github.com/', 'github.com/').replace('https://www.github.com/', 'github.com/'));
+    if (user.linkedin_url) {
+      const linkedinDisplay = user.linkedin_url
+        .replace('https://linkedin.com/in/', '')
+        .replace('https://www.linkedin.com/in/', '')
+        .replace('linkedin.com/in/', '');
+      contactParts.push(`linkedin.com/in/${linkedinDisplay}`);
+    }
+    if (user.github_url) {
+      const githubDisplay = user.github_url
+        .replace('https://github.com/', '')
+        .replace('https://www.github.com/', '')
+        .replace('github.com/', '');
+      contactParts.push(`github.com/${githubDisplay}`);
+    }
 
     if (contactParts.length > 0) {
       const contactChildren = [];
       contactParts.forEach((part, idx) => {
         if (idx > 0) {
-          contactChildren.push(new TextRun({ text: ' • ', size: 20 }));
+          contactChildren.push(new TextRun({ text: ' | ', size: FONT_SIZES.SMALL }));
         }
         contactChildren.push(new TextRun({
           text: part,
-          size: 20, // 10pt
-          font: 'Latin Modern Roman'
+          size: FONT_SIZES.SMALL,
+          font: 'Calibri'
         }));
       });
 
@@ -66,408 +97,92 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
         new Paragraph({
           children: contactChildren,
           alignment: AlignmentType.CENTER,
-          spacing: { after: 140 }
+          spacing: { after: 240 } // Space before first section
         })
       );
-    }
-
-    // ===== SKILLS SECTION (before experience, like Jake's template) =====
-    const skills = user.skills ? (typeof user.skills === 'string' ? JSON.parse(user.skills) : user.skills) : null;
-    
-    if (skills && (skills.languages || skills.frameworks || skills.certifications || skills.humanLanguages)) {
-      sections.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: 'SKILLS',
-              bold: true,
-              size: 22,
-              font: 'Latin Modern Roman',
-              underline: {}
-            })
-          ],
-          spacing: { before: 100, after: 60 }
-        })
-      );
-
-      // Create a compact format (all on fewer lines)
-      if (skills.languages) {
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: '• Languages: ',
-                bold: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: skills.languages,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 20 }
-          })
-        );
-      }
-
-      if (skills.frameworks) {
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: '• Frameworks & Technologies: ',
-                bold: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: skills.frameworks,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 20 }
-          })
-        );
-      }
-
-      if (skills.certifications) {
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: '• Certifications: ',
-                bold: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: skills.certifications,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 20 }
-          })
-        );
-      }
-
-      if (skills.humanLanguages) {
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: '• Human Languages: ',
-                bold: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: skills.humanLanguages,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 60 }
-          })
-        );
-      }
     }
 
     // ===== EDUCATION SECTION =====
     if (user.education) {
-      const edu = typeof user.education === 'string' ? JSON.parse(user.education) : user.education;
+      sections.push(createSectionTitle('Education'));
       
-      sections.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: 'EDUCATION',
-              bold: true,
-              size: 22,
-              font: 'Latin Modern Roman',
-              underline: {}
-            })
-          ],
-          spacing: { before: 100, after: 80 }
-        })
-      );
-
-      // Degree and University
-      sections.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: edu.degree || 'Bachelor of Science',
-              bold: true,
-              size: 20,
-              font: 'Latin Modern Roman'
-            })
-          ],
-          spacing: { after: 30 }
-        })
-      );
-
-      // University name (italics)
-      sections.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: edu.university || 'University',
-              italics: true,
-              size: 18,
-              font: 'Latin Modern Roman'
-            })
-          ],
-          spacing: { after: 30 }
-        })
-      );
-
-      // Graduation and GPA on one line
-      const eduDetails = [];
-      if (edu.graduation) eduDetails.push(`Expected Graduation: ${edu.graduation}`);
-      if (edu.gpa) eduDetails.push(`GPA: ${edu.gpa}`);
-      
-      if (eduDetails.length > 0) {
+      try {
+        const educationData = typeof user.education === 'string' 
+          ? JSON.parse(user.education) 
+          : user.education;
+        
+        if (Array.isArray(educationData)) {
+          educationData.forEach((edu, index) => {
+            sections.push(...createEducationEntry(edu, index === educationData.length - 1));
+          });
+        } else {
+          // Single education entry as object
+          sections.push(...createEducationEntry(educationData, true));
+        }
+      } catch (e) {
+        // Fallback: treat as plain text
         sections.push(
           new Paragraph({
-            children: [
-              new TextRun({
-                text: eduDetails.join(' | '),
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 40 }
-          })
-        );
-      }
-
-      // Relevant Coursework (if provided)
-      if (edu.coursework) {
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: 'Relevant Coursework: ',
-                bold: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: edu.coursework,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 60 }
+            children: [new TextRun({ text: user.education, size: FONT_SIZES.NORMAL })],
+            spacing: { after: SPACING.LIST_END }
           })
         );
       }
     }
-    
+
     // ===== EXPERIENCE SECTION =====
-    const roles = selectedExperiences.filter(exp => 
-      exp.type === 'role' || exp.type === 'internship'
+    const experiences = selectedExperiences.filter(exp => 
+      exp.type === 'work' || exp.type === 'internship' || exp.type === 'research'
     );
     
-    if (roles.length > 0) {
-      // Section Header with underline
-      sections.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: 'EXPERIENCE',
-              bold: true,
-              size: 22, // 11pt
-              font: 'Latin Modern Roman',
-              underline: {}
-            })
-          ],
-          spacing: { before: 100, after: 80 }
-        })
-      );
-
-      roles.forEach((role, index) => {
-        // Company and Role (Bold)
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: role.company || 'Company',
-                bold: true,
-                size: 20, // 10pt
-                font: 'Latin Modern Roman'
-              }),
-              new TextRun({
-                text: ' — ',
-                size: 20
-              }),
-              new TextRun({
-                text: role.title,
-                bold: true,
-                italics: true,
-                size: 20,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { before: index > 0 ? 100 : 0, after: 30 }
-          })
-        );
-
-        // Location and Dates (Right-aligned)
-        const locationDate = [];
-        if (role.location) locationDate.push(role.location);
-        const dateStr = `${role.start_date || 'Start'} – ${role.end_date || 'Present'}`;
-        locationDate.push(dateStr);
-
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: locationDate.join(' | '),
-                italics: true,
-                size: 18,
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { after: 40 }
-          })
-        );
-
-        // Bullet Points (max 3 for space efficiency)
-        const bullets = (role.optimizedBullets || role.bullet_points || []).slice(0, 3);
-        bullets.forEach((bullet, bIdx) => {
-          sections.push(
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: bullet,
-                  size: 18, // 9pt
-                  font: 'Latin Modern Roman'
-                })
-              ],
-              bullet: {
-                level: 0
-              },
-              spacing: { after: bIdx === bullets.length - 1 ? 60 : 20 },
-              indent: { left: convertInchesToTwip(0.2) }
-            })
-          );
-        });
+    if (experiences.length > 0) {
+      sections.push(createSectionTitle('Experience'));
+      
+      experiences.forEach((exp, index) => {
+        sections.push(...createExperienceEntry(exp, index === experiences.length - 1));
       });
     }
 
     // ===== PROJECTS SECTION =====
-    const projects = selectedExperiences.filter(exp => 
-      exp.type === 'project'
-    );
+    const projects = selectedExperiences.filter(exp => exp.type === 'project');
     
     if (projects.length > 0) {
-      // Section Header with underline
-      sections.push(
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: 'PROJECTS',
-              bold: true,
-              size: 22, // 11pt
-              font: 'Latin Modern Roman',
-              underline: {}
-            })
-          ],
-          spacing: { before: 100, after: 80 }
-        })
-      );
-
-      projects.forEach((project, index) => {
-        // Project Title (Bold)
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: project.title,
-                bold: true,
-                size: 20, // 10pt
-                font: 'Latin Modern Roman'
-              })
-            ],
-            spacing: { before: index > 0 ? 100 : 0, after: 30 }
-          })
-        );
-
-        // Tech Stack and Links
-        const metaParts = [];
-        if (project.technologies) {
-          metaParts.push(
-            new TextRun({
-              text: project.technologies,
-              italics: true,
-              size: 18,
-              font: 'Latin Modern Roman'
-            })
-          );
-        }
-
-        if (project.github_url || project.live_url) {
-          if (metaParts.length > 0) metaParts.push(new TextRun({ text: ' | ', size: 18 }));
-          const links = [];
-          if (project.github_url) links.push(project.github_url.replace('https://github.com/', 'github.com/').replace('https://www.github.com/', 'github.com/'));
-          if (project.live_url) links.push(project.live_url);
-          
-          metaParts.push(
-            new TextRun({
-              text: links.join(' | '),
-              size: 18,
-              font: 'Latin Modern Roman'
-            })
-          );
-        }
-
-        if (metaParts.length > 0) {
-          sections.push(
-            new Paragraph({
-              children: metaParts,
-              spacing: { after: 40 }
-            })
-          );
-        }
-
-        // Bullet Points (max 3 for space efficiency)
-        const bullets = (project.optimizedBullets || project.bullet_points || []).slice(0, 3);
-        bullets.forEach((bullet, bIdx) => {
-          sections.push(
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: bullet,
-                  size: 18, // 9pt
-                  font: 'Latin Modern Roman'
-                })
-              ],
-              bullet: {
-                level: 0
-              },
-              spacing: { after: bIdx === bullets.length - 1 ? 60 : 20 },
-              indent: { left: convertInchesToTwip(0.2) }
-            })
-          );
-        });
+      sections.push(createSectionTitle('Projects'));
+      
+      projects.forEach((proj, index) => {
+        sections.push(...createProjectEntry(proj, index === projects.length - 1));
       });
     }
 
+    // ===== TECHNICAL SKILLS SECTION =====
+    if (user.skills) {
+      sections.push(createSectionTitle('Technical Skills'));
+      
+      try {
+        const skillsData = typeof user.skills === 'string' 
+          ? JSON.parse(user.skills) 
+          : user.skills;
+        
+        sections.push(...createSkillsSection(skillsData));
+      } catch (e) {
+        sections.push(
+          new Paragraph({
+            children: [new TextRun({ text: user.skills, size: FONT_SIZES.SMALL })],
+            spacing: { after: SPACING.LIST_END }
+          })
+        );
+      }
+    }
 
-    // Create the document with tight margins
+    // ===== CREATE DOCUMENT =====
     const doc = new Document({
       sections: [{
         properties: {
           page: {
             margin: {
-              top: convertInchesToTwip(0.4),
+              top: convertInchesToTwip(0.5),
               right: convertInchesToTwip(0.5),
-              bottom: convertInchesToTwip(0.4),
+              bottom: convertInchesToTwip(0.5),
               left: convertInchesToTwip(0.5)
             }
           }
@@ -476,7 +191,9 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
       }]
     });
 
+    console.log('✅ Jake-style resume built successfully');
     return doc;
+
   } catch (error) {
     console.error('Error building ATS resume:', error);
     throw error;
@@ -484,25 +201,390 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
 };
 
 /**
- * Generate and save ATS-optimized resume to file
+ * Create a section title with underline (like LaTeX \titlerule)
+ */
+function createSectionTitle(title) {
+  return new Paragraph({
+    children: [
+      new TextRun({
+        text: title.toUpperCase(),
+        bold: true,
+        size: FONT_SIZES.LARGE,
+        font: 'Calibri',
+        smallCaps: true
+      })
+    ],
+    spacing: { 
+      before: SPACING.SECTION_BEFORE, 
+      after: SPACING.SECTION_AFTER 
+    },
+    border: {
+      bottom: {
+        color: '000000',
+        space: 1,
+        style: BorderStyle.SINGLE,
+        size: 6
+      }
+    }
+  });
+}
+
+/**
+ * Create an education entry (two-line format)
+ * Line 1: **School** | Dates
+ * Line 2: *Degree* | *Location*
+ */
+function createEducationEntry(edu, isLast) {
+  const entries = [];
+  
+  // Line 1: School (bold) and Dates
+  const line1Children = [
+    new TextRun({
+      text: edu.school || edu.institution || '',
+      bold: true,
+      size: FONT_SIZES.NORMAL,
+      font: 'Calibri'
+    })
+  ];
+  
+  if (edu.dates || edu.endDate || edu.startDate) {
+    const dates = edu.dates || `${edu.startDate || ''} - ${edu.endDate || ''}`.trim();
+    line1Children.push(
+      new TextRun({
+        text: '\t',
+        size: FONT_SIZES.NORMAL
+      }),
+      new TextRun({
+        text: dates,
+        size: FONT_SIZES.NORMAL,
+        font: 'Calibri'
+      })
+    );
+  }
+  
+  entries.push(
+    new Paragraph({
+      children: line1Children,
+      spacing: { before: SPACING.SUBHEADING_BEFORE, after: 0 },
+      tabStops: [
+        {
+          type: TabStopType.RIGHT,
+          position: TabStopPosition.MAX
+        }
+      ]
+    })
+  );
+  
+  // Line 2: Degree (italic) and Location (italic)
+  const line2Children = [
+    new TextRun({
+      text: edu.degree || edu.major || '',
+      italics: true,
+      size: FONT_SIZES.SMALL,
+      font: 'Calibri'
+    })
+  ];
+  
+  if (edu.location) {
+    line2Children.push(
+      new TextRun({
+        text: '\t',
+        size: FONT_SIZES.SMALL
+      }),
+      new TextRun({
+        text: edu.location,
+        italics: true,
+        size: FONT_SIZES.SMALL,
+        font: 'Calibri'
+      })
+    );
+  }
+  
+  entries.push(
+    new Paragraph({
+      children: line2Children,
+      spacing: { after: isLast ? SPACING.LIST_END : SPACING.SUBHEADING_AFTER },
+      tabStops: [
+        {
+          type: TabStopType.RIGHT,
+          position: TabStopPosition.MAX
+        }
+      ]
+    })
+  );
+  
+  return entries;
+}
+
+/**
+ * Create an experience entry (two-line format + bullets)
+ * Line 1: **Title** | Dates
+ * Line 2: *Company* | *Location*
+ * Bullets: Description
+ */
+function createExperienceEntry(exp, isLast) {
+  const entries = [];
+  
+  // Line 1: Title (bold) and Dates
+  const line1Children = [
+    new TextRun({
+      text: exp.title || exp.role || '',
+      bold: true,
+      size: FONT_SIZES.NORMAL,
+      font: 'Calibri'
+    })
+  ];
+  
+  if (exp.end_date || exp.start_date) {
+    const dates = `${exp.start_date || ''} -- ${exp.end_date || 'Present'}`.trim();
+    line1Children.push(
+      new TextRun({
+        text: '\t',
+        size: FONT_SIZES.NORMAL
+      }),
+      new TextRun({
+        text: dates,
+        size: FONT_SIZES.NORMAL,
+        font: 'Calibri'
+      })
+    );
+  }
+  
+  entries.push(
+    new Paragraph({
+      children: line1Children,
+      spacing: { before: SPACING.SUBHEADING_BEFORE, after: 0 },
+      tabStops: [
+        {
+          type: TabStopType.RIGHT,
+          position: TabStopPosition.MAX
+        }
+      ]
+    })
+  );
+  
+  // Line 2: Company (italic) and Location (italic)
+  const line2Children = [
+    new TextRun({
+      text: exp.company || exp.organization || '',
+      italics: true,
+      size: FONT_SIZES.SMALL,
+      font: 'Calibri'
+    })
+  ];
+  
+  if (exp.location) {
+    line2Children.push(
+      new TextRun({
+        text: '\t',
+        size: FONT_SIZES.SMALL
+      }),
+      new TextRun({
+        text: exp.location,
+        italics: true,
+        size: FONT_SIZES.SMALL,
+        font: 'Calibri'
+      })
+    );
+  }
+  
+  entries.push(
+    new Paragraph({
+      children: line2Children,
+      spacing: { after: 80 },
+      tabStops: [
+        {
+          type: TabStopType.RIGHT,
+          position: TabStopPosition.MAX
+        }
+      ]
+    })
+  );
+  
+  // Bullets
+  const bullets = exp.optimizedBullets || exp.bullets || [];
+  bullets.forEach((bullet, idx) => {
+    entries.push(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: bullet.replace(/^[•\-*]\s*/, ''), // Remove existing bullets
+            size: FONT_SIZES.SMALL,
+            font: 'Calibri'
+          })
+        ],
+        bullet: {
+          level: 0
+        },
+        spacing: { 
+          after: idx === bullets.length - 1 && isLast ? SPACING.LIST_END : SPACING.ITEM_AFTER,
+          line: 276 // 1.15 line spacing
+        },
+        indent: {
+          left: convertInchesToTwip(0.15),
+          hanging: convertInchesToTwip(0.15)
+        }
+      })
+    );
+  });
+  
+  return entries;
+}
+
+/**
+ * Create a project entry (single-line heading + bullets)
+ * Line 1: **Project Name** | *Tech Stack* | Dates
+ * Bullets: Description
+ */
+function createProjectEntry(proj, isLast) {
+  const entries = [];
+  
+  // Single line: Project name (bold), tech stack (italic), dates
+  const projectLine = [];
+  
+  projectLine.push(
+    new TextRun({
+      text: proj.title || proj.name || '',
+      bold: true,
+      size: FONT_SIZES.SMALL,
+      font: 'Calibri'
+    })
+  );
+  
+  if (proj.skills && Array.isArray(proj.skills) && proj.skills.length > 0) {
+    projectLine.push(
+      new TextRun({
+        text: ' | ',
+        size: FONT_SIZES.SMALL
+      }),
+      new TextRun({
+        text: proj.skills.join(', '),
+        italics: true,
+        size: FONT_SIZES.SMALL,
+        font: 'Calibri'
+      })
+    );
+  }
+  
+  if (proj.end_date || proj.start_date) {
+    const dates = `${proj.start_date || ''} -- ${proj.end_date || 'Present'}`.trim();
+    projectLine.push(
+      new TextRun({
+        text: '\t',
+        size: FONT_SIZES.SMALL
+      }),
+      new TextRun({
+        text: dates,
+        size: FONT_SIZES.SMALL,
+        font: 'Calibri'
+      })
+    );
+  }
+  
+  entries.push(
+    new Paragraph({
+      children: projectLine,
+      spacing: { before: SPACING.SUBHEADING_BEFORE, after: 80 },
+      tabStops: [
+        {
+          type: TabStopType.RIGHT,
+          position: TabStopPosition.MAX
+        }
+      ]
+    })
+  );
+  
+  // Bullets
+  const bullets = proj.optimizedBullets || proj.bullets || [];
+  bullets.forEach((bullet, idx) => {
+    entries.push(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: bullet.replace(/^[•\-*]\s*/, ''),
+            size: FONT_SIZES.SMALL,
+            font: 'Calibri'
+          })
+        ],
+        bullet: {
+          level: 0
+        },
+        spacing: { 
+          after: idx === bullets.length - 1 && isLast ? SPACING.LIST_END : SPACING.ITEM_AFTER,
+          line: 276
+        },
+        indent: {
+          left: convertInchesToTwip(0.15),
+          hanging: convertInchesToTwip(0.15)
+        }
+      })
+    );
+  });
+  
+  return entries;
+}
+
+/**
+ * Create skills section (Jake's format)
+ * **Category**: item1, item2, item3
+ */
+function createSkillsSection(skillsData) {
+  const entries = [];
+  
+  const skillCategories = [
+    { key: 'languages', label: 'Languages' },
+    { key: 'frameworks', label: 'Frameworks' },
+    { key: 'developerTools', label: 'Developer Tools' },
+    { key: 'libraries', label: 'Libraries' }
+  ];
+  
+  skillCategories.forEach((category, idx) => {
+    if (skillsData[category.key] && skillsData[category.key].length > 0) {
+      const skillsList = Array.isArray(skillsData[category.key]) 
+        ? skillsData[category.key].join(', ')
+        : skillsData[category.key];
+      
+      entries.push(
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: `${category.label}: `,
+              bold: true,
+              size: FONT_SIZES.SMALL,
+              font: 'Calibri'
+            }),
+            new TextRun({
+              text: skillsList,
+              size: FONT_SIZES.SMALL,
+              font: 'Calibri'
+            })
+          ],
+          spacing: { 
+            after: idx === skillCategories.length - 1 ? SPACING.LIST_END : SPACING.ITEM_AFTER 
+          },
+          indent: {
+            left: convertInchesToTwip(0.15)
+          }
+        })
+      );
+    }
+  });
+  
+  return entries;
+}
+
+/**
+ * Main export function - generates the file
  */
 export const generateATSResumeFile = async (userId, selectedExperiences, jobData, outputPath) => {
   try {
     const doc = await buildATSResume(userId, selectedExperiences, jobData);
-    
-    // Generate buffer and write to file
     const buffer = await Packer.toBuffer(doc);
     fs.writeFileSync(outputPath, buffer);
-    
-    console.log('✅ Jake-style ATS resume generated:', outputPath);
-    return true;
+    console.log(`✅ Resume saved to ${outputPath}`);
+    return outputPath;
   } catch (error) {
     console.error('Error generating ATS resume file:', error);
     throw error;
   }
-};
-
-export default {
-  buildATSResume,
-  generateATSResumeFile
 };
