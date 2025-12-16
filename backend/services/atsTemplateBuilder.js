@@ -1,15 +1,15 @@
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, UnderlineType } from 'docx';
+import { Document, Packer, Paragraph, TextRun, AlignmentType, convertInchesToTwip } from 'docx';
 import fs from 'fs';
 import path from 'path';
 import db from '../config/db.js';
 
 /**
- * ATS-Optimized Resume Template Builder
- * Generates clean, professional resumes from scratch using user data
+ * Jake's Resume Style - ATS-Optimized DOCX Template Builder
+ * Clean, professional, one-page focused design
  */
 
 /**
- * Build a complete ATS-optimized resume document
+ * Build a Jake's Resume style document
  */
 export const buildATSResume = async (userId, selectedExperiences, jobData) => {
   try {
@@ -20,118 +20,110 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
       throw new Error('User not found');
     }
 
-    console.log('📄 Building ATS-optimized resume from scratch...');
+    console.log('📄 Building Jake-style ATS resume...');
 
-    // Create document sections
     const sections = [];
 
-    // Header Section (Name & Contact)
+    // ===== HEADER SECTION =====
+    // Name (Large, Bold, Left-aligned)
     sections.push(
       new Paragraph({
-        text: user.full_name || user.name || user.email.split('@')[0],
-        heading: HeadingLevel.TITLE,
-        alignment: AlignmentType.CENTER,
-        spacing: { after: 100 }
+        children: [
+          new TextRun({
+            text: user.full_name || user.name || user.email.split('@')[0],
+            bold: true,
+            size: 28, // 14pt
+            font: 'Calibri'
+          })
+        ],
+        spacing: { after: 50 }
       })
     );
 
-    // Contact Information
-    const contactInfo = [];
-    if (user.email) contactInfo.push(user.email);
-    if (user.phone) contactInfo.push(user.phone);
-    if (user.location) contactInfo.push(user.location);
-    if (user.linkedin_url) contactInfo.push(user.linkedin_url);
-    if (user.github_url) contactInfo.push(user.github_url);
+    // Contact Info (Single line, compact)
+    const contactParts = [];
+    if (user.phone) contactParts.push(user.phone);
+    if (user.email) contactParts.push(user.email);
+    if (user.location) contactParts.push(user.location);
+    if (user.linkedin_url) contactParts.push(user.linkedin_url.replace('https://linkedin.com/in/', 'linkedin.com/in/'));
+    if (user.github_url) contactParts.push(user.github_url.replace('https://github.com/', 'github.com/'));
 
-    if (contactInfo.length > 0) {
+    if (contactParts.length > 0) {
       sections.push(
         new Paragraph({
           children: [
             new TextRun({
-              text: contactInfo.join(' | '),
-              size: 20, // 10pt
+              text: contactParts.join(' | '),
+              size: 18, // 9pt
+              font: 'Calibri'
             })
           ],
-          alignment: AlignmentType.CENTER,
-          spacing: { after: 200 }
+          spacing: { after: 150 }
         })
       );
     }
 
-    // Objective/Summary (optional, tailored to job)
-    if (jobData) {
-      sections.push(
-        new Paragraph({
-          text: 'OBJECTIVE',
-          heading: HeadingLevel.HEADING_1,
-          spacing: { before: 200, after: 100 }
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({
-              text: `Seeking ${jobData.jobTitle} position at ${jobData.company} to leverage my technical expertise and contribute to innovative projects.`,
-              size: 22 // 11pt
-            })
-          ],
-          spacing: { after: 200 }
-        })
-      );
-    }
-
-    // Experience Section
+    // ===== EDUCATION SECTION (if available) =====
+    // Note: We don't have education in the schema yet, so skip for now
+    
+    // ===== EXPERIENCE SECTION =====
     const roles = selectedExperiences.filter(exp => 
       exp.type === 'role' || exp.type === 'internship'
     );
-    const projects = selectedExperiences.filter(exp => 
-      exp.type === 'project'
-    );
-
-    // Professional Experience / Internships
+    
     if (roles.length > 0) {
+      // Section Header
       sections.push(
         new Paragraph({
-          text: 'PROFESSIONAL EXPERIENCE',
-          heading: HeadingLevel.HEADING_1,
-          spacing: { before: 200, after: 100 }
+          children: [
+            new TextRun({
+              text: 'EXPERIENCE',
+              bold: true,
+              size: 22, // 11pt
+              font: 'Calibri'
+            })
+          ],
+          spacing: { before: 100, after: 100 },
+          border: {
+            bottom: {
+              color: '000000',
+              space: 1,
+              value: 'single',
+              size: 6
+            }
+          }
         })
       );
 
       roles.forEach((role, index) => {
-        // Job Title & Company
+        // Company/Role line (Company - Role | Dates)
         sections.push(
           new Paragraph({
             children: [
+              new TextRun({
+                text: `${role.company || 'Company'} - `,
+                bold: true,
+                size: 20, // 10pt
+                font: 'Calibri'
+              }),
               new TextRun({
                 text: role.title,
                 bold: true,
-                size: 24 // 12pt
+                italics: true,
+                size: 20,
+                font: 'Calibri'
               }),
               new TextRun({
-                text: role.company ? ` - ${role.company}` : '',
-                size: 24
+                text: ` | ${role.start_date || 'Start'} - ${role.end_date || 'Present'}`,
+                size: 20,
+                font: 'Calibri'
               })
             ],
-            spacing: { before: index > 0 ? 150 : 0, after: 50 }
+            spacing: { before: index > 0 ? 120 : 0, after: 60 }
           })
         );
 
-        // Date Range
-        const startDate = role.start_date || '';
-        const endDate = role.end_date || 'Present';
-        sections.push(
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: `${startDate} - ${endDate}`,
-                italics: true,
-                size: 20
-              })
-            ],
-            spacing: { after: 100 }
-          })
-        );
-
-        // Bullet Points (optimized)
+        // Bullet Points (tight spacing)
         const bullets = role.optimizedBullets || role.bullet_points || [];
         bullets.forEach(bullet => {
           sections.push(
@@ -140,84 +132,86 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
               bullet: {
                 level: 0
               },
-              spacing: { after: 50 }
+              spacing: { after: 40 },
+              indent: { left: convertInchesToTwip(0.25) }
             })
           );
         });
       });
     }
 
-    // Projects Section
+    // ===== PROJECTS SECTION =====
+    const projects = selectedExperiences.filter(exp => 
+      exp.type === 'project'
+    );
+    
     if (projects.length > 0) {
+      // Section Header
       sections.push(
         new Paragraph({
-          text: 'PROJECTS',
-          heading: HeadingLevel.HEADING_1,
-          spacing: { before: 200, after: 100 }
+          children: [
+            new TextRun({
+              text: 'PROJECTS',
+              bold: true,
+              size: 22, // 11pt
+              font: 'Calibri'
+            })
+          ],
+          spacing: { before: 150, after: 100 },
+          border: {
+            bottom: {
+              color: '000000',
+              space: 1,
+              value: 'single',
+              size: 6
+            }
+          }
         })
       );
 
       projects.forEach((project, index) => {
-        // Project Title
+        // Project Title - Tech Stack | Links
+        const titleParts = [
+          new TextRun({
+            text: project.title,
+            bold: true,
+            size: 20,
+            font: 'Calibri'
+          })
+        ];
+
+        if (project.technologies) {
+          titleParts.push(
+            new TextRun({
+              text: ` | ${project.technologies}`,
+              italics: true,
+              size: 18,
+              font: 'Calibri'
+            })
+          );
+        }
+
+        if (project.github_url || project.live_url) {
+          const links = [];
+          if (project.github_url) links.push(project.github_url.replace('https://github.com/', 'github.com/'));
+          if (project.live_url) links.push('Live Demo');
+          titleParts.push(
+            new TextRun({
+              text: ` | ${links.join(' | ')}`,
+              size: 18,
+              font: 'Calibri'
+            })
+          );
+        }
+
         sections.push(
           new Paragraph({
-            children: [
-              new TextRun({
-                text: project.title,
-                bold: true,
-                size: 24 // 12pt
-              }),
-              ...(project.technologies ? [
-                new TextRun({
-                  text: ` | ${project.technologies}`,
-                  italics: true,
-                  size: 20
-                })
-              ] : [])
-            ],
-            spacing: { before: index > 0 ? 150 : 0, after: 50 }
+            children: titleParts,
+            spacing: { before: index > 0 ? 120 : 0, after: 60 }
           })
         );
 
-        // GitHub/Link
-        if (project.github_url || project.live_url) {
-          const links = [];
-          if (project.github_url) links.push(`GitHub: ${project.github_url}`);
-          if (project.live_url) links.push(`Demo: ${project.live_url}`);
-          
-          sections.push(
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: links.join(' | '),
-                  size: 18,
-                  italics: true
-                })
-              ],
-              spacing: { after: 100 }
-            })
-          );
-        }
-
-        // Date Range
-        if (project.start_date || project.end_date) {
-          const startDate = project.start_date || '';
-          const endDate = project.end_date || 'Present';
-          sections.push(
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: `${startDate} - ${endDate}`,
-                  italics: true,
-                  size: 20
-                })
-              ],
-              spacing: { after: 100 }
-            })
-          );
-        }
-
-        // Bullet Points (optimized)
+        // Bullet Points
         const bullets = project.optimizedBullets || project.bullet_points || [];
         bullets.forEach(bullet => {
           sections.push(
@@ -226,14 +220,15 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
               bullet: {
                 level: 0
               },
-              spacing: { after: 50 }
+              spacing: { after: 40 },
+              indent: { left: convertInchesToTwip(0.25) }
             })
           );
         });
       });
     }
 
-    // Skills Section (if available from user profile or experiences)
+    // ===== TECHNICAL SKILLS SECTION =====
     const allTechnologies = new Set();
     selectedExperiences.forEach(exp => {
       if (exp.technologies) {
@@ -246,21 +241,56 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
     if (allTechnologies.size > 0) {
       sections.push(
         new Paragraph({
-          text: 'TECHNICAL SKILLS',
-          heading: HeadingLevel.HEADING_1,
-          spacing: { before: 200, after: 100 }
+          children: [
+            new TextRun({
+              text: 'TECHNICAL SKILLS',
+              bold: true,
+              size: 22,
+              font: 'Calibri'
+            })
+          ],
+          spacing: { before: 150, after: 100 },
+          border: {
+            bottom: {
+              color: '000000',
+              space: 1,
+              value: 'single',
+              size: 6
+            }
+          }
         }),
         new Paragraph({
-          text: Array.from(allTechnologies).join(' • '),
-          spacing: { after: 200 }
+          children: [
+            new TextRun({
+              text: 'Languages & Technologies: ',
+              bold: true,
+              size: 20,
+              font: 'Calibri'
+            }),
+            new TextRun({
+              text: Array.from(allTechnologies).join(', '),
+              size: 20,
+              font: 'Calibri'
+            })
+          ],
+          spacing: { after: 100 }
         })
       );
     }
 
-    // Create the document
+    // Create the document with tight margins
     const doc = new Document({
       sections: [{
-        properties: {},
+        properties: {
+          page: {
+            margin: {
+              top: convertInchesToTwip(0.5),
+              right: convertInchesToTwip(0.5),
+              bottom: convertInchesToTwip(0.5),
+              left: convertInchesToTwip(0.5)
+            }
+          }
+        },
         children: sections
       }]
     });
@@ -283,7 +313,7 @@ export const generateATSResumeFile = async (userId, selectedExperiences, jobData
     const buffer = await Packer.toBuffer(doc);
     fs.writeFileSync(outputPath, buffer);
     
-    console.log('✅ ATS-optimized resume generated:', outputPath);
+    console.log('✅ Jake-style ATS resume generated:', outputPath);
     return true;
   } catch (error) {
     console.error('Error generating ATS resume file:', error);
@@ -295,4 +325,3 @@ export default {
   buildATSResume,
   generateATSResumeFile
 };
-
