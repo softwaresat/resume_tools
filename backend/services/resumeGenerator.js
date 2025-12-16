@@ -296,8 +296,85 @@ export const getJobApplication = async (userId, applicationId) => {
   }
 };
 
+/**
+ * Delete a job application and its associated resume
+ */
+export const deleteApplication = async (applicationId, userId) => {
+  try {
+    // Get the application first to find the resume
+    const application = db.prepare(`
+      SELECT ja.*, r.file_path
+      FROM job_applications ja
+      LEFT JOIN resumes r ON ja.generated_resume_id = r.id
+      WHERE ja.id = ? AND ja.user_id = ?
+    `).get(applicationId, userId);
+
+    if (!application) {
+      return false;
+    }
+
+    // Delete the resume file if it exists
+    if (application.file_path) {
+      const uploadsDir = path.join(process.cwd(), 'uploads');
+      const filePath = path.join(uploadsDir, application.file_path);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+        console.log('🗑️  Deleted resume file:', application.file_path);
+      }
+    }
+
+    // Delete the resume from database
+    if (application.generated_resume_id) {
+      db.prepare('DELETE FROM resumes WHERE id = ?').run(application.generated_resume_id);
+    }
+
+    // Delete the job application
+    db.prepare('DELETE FROM job_applications WHERE id = ?').run(applicationId);
+
+    console.log('✅ Application deleted successfully');
+    return true;
+  } catch (error) {
+    console.error('Error deleting application:', error);
+    throw error;
+  }
+};
+
+/**
+ * Regenerate a resume for an existing application
+ */
+export const regenerateResume = async (applicationId, userId, options = {}) => {
+  try {
+    // Get the existing application
+    const application = await getJobApplication(userId, applicationId);
+    
+    if (!application) {
+      throw new Error('Application not found');
+    }
+
+    // Delete the old resume
+    await deleteApplication(applicationId, userId);
+
+    // Generate a new resume with the same job details
+    const result = await generateCustomizedResume(userId, {
+      jobTitle: application.job_title,
+      company: application.company,
+      jobDescription: application.job_description,
+      options,
+      useATSTemplate: true
+    });
+
+    console.log('✅ Resume regenerated successfully');
+    return result;
+  } catch (error) {
+    console.error('Error regenerating resume:', error);
+    throw error;
+  }
+};
+
 export default {
   generateCustomizedResume,
   getJobApplications,
-  getJobApplication
+  getJobApplication,
+  deleteApplication,
+  regenerateResume
 };

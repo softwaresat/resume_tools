@@ -154,6 +154,30 @@ router.delete('/applications/:id', async (req, res) => {
 });
 
 /**
+ * Regenerate a resume for an existing application
+ * POST /api/generate/applications/:id/regenerate
+ */
+router.post('/applications/:id/regenerate', async (req, res) => {
+  try {
+    const { options } = req.body;
+    
+    const result = await resumeGenerator.regenerateResume(
+      req.params.id,
+      req.user.id,
+      options
+    );
+
+    res.json({
+      message: 'Resume regenerated successfully',
+      ...result
+    });
+  } catch (error) {
+    console.error('Regenerate resume error:', error);
+    res.status(500).json({ error: 'Error regenerating resume' });
+  }
+});
+
+/**
  * Get AI suggestions for an experience
  * GET /api/generate/experience/:id/suggestions
  */
