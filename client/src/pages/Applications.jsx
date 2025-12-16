@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Download, ExternalLink, Trash2 } from 'lucide-react';
-import api from '../utils/api';
+import { generate, resumes } from '../utils/api';
 
 const STATUS_OPTIONS = [
   { value: 'in_progress', label: 'In Progress', color: 'bg-blue-100 text-blue-800' },
@@ -21,7 +21,7 @@ const Applications = () => {
     try {
       setLoading(true);
       console.log('Fetching applications...');
-      const response = await api.generate.getApplications();
+      const response = await generate.getApplications();
       console.log('Applications response:', response);
       console.log('Applications data:', response.data);
       setApplications(response.data.applications || []);
@@ -37,7 +37,7 @@ const Applications = () => {
 
   const handleStatusChange = async (appId, newStatus) => {
     try {
-      await api.generate.updateApplicationStatus(appId, newStatus);
+      await generate.updateApplicationStatus(appId, newStatus);
       // Update local state
       setApplications(applications.map(app => 
         app.id === appId ? { ...app, status: newStatus } : app
@@ -54,7 +54,7 @@ const Applications = () => {
     }
 
     try {
-      await api.generate.deleteApplication(appId);
+      await generate.deleteApplication(appId);
       setApplications(applications.filter(app => app.id !== appId));
     } catch (err) {
       console.error('Error deleting application:', err);
@@ -64,7 +64,7 @@ const Applications = () => {
 
   const handleDownload = async (app) => {
     try {
-      const response = await api.resumes.download(app.generated_resume_id);
+      const response = await resumes.download(app.generated_resume_id);
       const blob = new Blob([response.data], {
         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
       });
