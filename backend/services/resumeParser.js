@@ -2,6 +2,13 @@ import * as docxHandler from '../utils/docxHandler.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const API_KEY = process.env.GEMINI_API_KEY;
+
+if (!API_KEY) {
+  console.error('⚠️  GEMINI_API_KEY not found in resumeParser.js');
+} else {
+  console.log('✅ GEMINI_API_KEY loaded in resumeParser.js (length:', API_KEY.length, ')');
+}
+
 const genAI = new GoogleGenerativeAI(API_KEY || 'dummy-key');
 
 /**
@@ -20,7 +27,7 @@ export const parseResumeExperiences = async (resumePath) => {
 
     // Step 2: Use AI to extract structured experiences
     console.log('🤖 Parsing experiences with AI...');
-    const model = genAI.getGenerativeModel({ model: 'gemini-flash-lite-latest' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash-lite' });
 
     const prompt = `Parse this resume and extract all work experiences, projects, and internships.
 
