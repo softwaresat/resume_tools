@@ -241,8 +241,67 @@ export const calculateJobMatchScore = (experiences, jobAnalysis) => {
   }
 };
 
+/**
+ * Get all ranked experiences WITHOUT auto-selection
+ * Returns full ranked list for user to manually select
+ */
+export const getRankedExperiences = async (userId, jobTitle, company, jobDescription) => {
+  try {
+    // Step 1: Analyze job description
+    console.log('🔍 Analyzing job description...');
+    const jobAnalysis = await geminiService.analyzeJobDescription(jobDescription, jobTitle);
+
+    // Step 2: Get user's experiences
+    const experiences = db.prepare(`
+      SELECT * FROM experiences WHERE user_id = ? ORDER BY created_at DESC
+    `).all(userId);
+
+    if (experiences.length === 0) {
+      throw new Error('No experiences found. Please add experiences first.');
+    }
+
+    // Parse JSON fields
+    const parsedExperiences = experiences.map(exp => ({
+      ...exp,
+      bullets: JSON.parse(exp.bullets),
+      skills: exp.skills ? JSON.parse(exp.skills) : []
+    }));
+
+    // Step 3: Rank experiences by relevance
+    console.log('🎯 Ranking all experiences by relevance...');
+    const rankedExperiences = await geminiService.rankExperiences(
+      parsedExperiences,
+      jobAnalysis,
+      jobDescription
+    );
+
+    // Step 4: Map rankings to full experience data
+    const allRankedExperiences = rankedExperiences.map(ranking => {
+      const exp = parsedExperiences[ranking.experienceIndex];
+      return {
+        ...exp,
+        relevanceScore: ranking.relevanceScore,
+        reasoning: ranking.reasoning,
+        suggestedOrder: ranking.suggestedOrder
+      };
+    }).sort((a, b) => b.relevanceScore - a.relevanceScore);
+
+    console.log(`✅ Ranked ${allRankedExperiences.length} experiences`);
+
+    return {
+      jobAnalysis,
+      allRankedExperiences,
+      totalExperiences: experiences.length
+    };
+  } catch (error) {
+    console.error('Error ranking experiences:', error);
+    throw error;
+  }
+};
+
 export default {
   optimizeResumeForJob,
+  getRankedExperiences,
   getSuggestionsForExperience,
   autoGenerateExperience,
   calculateJobMatchScore,
