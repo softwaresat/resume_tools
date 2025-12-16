@@ -41,19 +41,34 @@ export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescrip
       jobDescription
     );
 
-    // Step 4: Select top experiences (limit to top 6-8 most relevant)
-    const topExperiences = rankedExperiences
-      .sort((a, b) => b.relevanceScore - a.relevanceScore)
-      .slice(0, 8)
-      .map(ranking => {
-        const exp = parsedExperiences[ranking.experienceIndex];
-        return {
-          ...exp,
-          relevanceScore: ranking.relevanceScore,
-          reasoning: ranking.reasoning,
-          suggestedOrder: ranking.suggestedOrder
-        };
-      });
+    // Step 4: Smart selection - aim for balanced mix (2 roles + 3 projects = 5 total)
+    const rankedByScore = rankedExperiences.sort((a, b) => b.relevanceScore - a.relevanceScore);
+    
+    // Separate by type
+    const roles = rankedByScore.filter(r => {
+      const exp = parsedExperiences[r.experienceIndex];
+      return exp.type === 'role' || exp.type === 'internship';
+    });
+    const projects = rankedByScore.filter(r => {
+      const exp = parsedExperiences[r.experienceIndex];
+      return exp.type === 'project';
+    });
+
+    // Select top 2 roles/internships and top 3 projects
+    const selectedRankings = [
+      ...roles.slice(0, 2),
+      ...projects.slice(0, 3)
+    ].sort((a, b) => b.relevanceScore - a.relevanceScore); // Re-sort by relevance
+
+    const topExperiences = selectedRankings.map(ranking => {
+      const exp = parsedExperiences[ranking.experienceIndex];
+      return {
+        ...exp,
+        relevanceScore: ranking.relevanceScore,
+        reasoning: ranking.reasoning,
+        suggestedOrder: ranking.suggestedOrder
+      };
+    });
 
     // Step 5: Optimize bullet points for each selected experience (Gemini 2.5 Lite)
     console.log('✨ Optimizing bullet points...');
@@ -86,7 +101,11 @@ export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescrip
       optimizationSummary: {
         keySkillsMatched: jobAnalysis.keySkills.slice(0, 5),
         topKeywords: jobAnalysis.keywords.slice(0, 10),
-        recommendedOrder: finalExperiences.map(e => e.title)
+        recommendedOrder: finalExperiences.map(e => e.title),
+        selectionBreakdown: {
+          roles: finalExperiences.filter(e => e.type === 'role' || e.type === 'internship').length,
+          projects: finalExperiences.filter(e => e.type === 'project').length
+        }
       }
     };
 

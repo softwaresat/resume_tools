@@ -28,26 +28,35 @@ export const analyzeJobDescription = async (jobTitle, company, jobDescription) =
   try {
     const model = genAI.getGenerativeModel({ model: MODELS.LITE });
 
-    const prompt = `Analyze this job posting and provide structured insights for resume customization:
+    const prompt = `Analyze this job posting and extract ONLY technical skills and relevant technologies for resume optimization:
 
 Job Title: ${jobTitle}
 Company: ${company}
 Job Description:
 ${jobDescription}
 
-Provide a JSON response with the following structure:
+Provide a JSON response:
 {
-  "keySkills": ["skill1", "skill2", ...],
-  "requiredQualifications": ["qualification1", "qualification2", ...],
-  "preferredQualifications": ["preferred1", "preferred2", ...],
-  "keywords": ["keyword1", "keyword2", ...],
-  "companyCulture": "brief description of company culture if mentioned",
+  "keySkills": ["specific technical skills required"],
+  "requiredQualifications": ["educational/experience requirements"],
+  "preferredQualifications": ["nice-to-have qualifications"],
+  "keywords": ["ONLY technical keywords - technologies, frameworks, tools, languages"],
+  "companyCulture": "brief company culture if mentioned",
   "roleType": "technical/management/hybrid",
   "seniority": "entry/mid/senior",
-  "priorities": ["priority1", "priority2", "priority3"]
+  "priorities": ["top 3 most important technical areas"]
 }
 
-Focus on extracting information that would help optimize a resume for ATS systems and human reviewers.`;
+CRITICAL FOR KEYWORDS:
+- ONLY include: Programming languages, frameworks, tools, platforms, methodologies
+- INCLUDE: Python, React, AWS, Docker, SQL, Machine Learning, Agile, Git, etc.
+- EXCLUDE: Generic terms like "Internship", "Summer 2026", "Team Player", job titles, time periods
+- EXCLUDE: Soft skills like "communication", "leadership" (unless technical leadership)
+- Focus on ATS-scannable technical terms that would appear in a technical resume
+
+Examples:
+Good keywords: ["Python", "AWS", "React", "PostgreSQL", "Docker", "CI/CD", "REST APIs"]
+Bad keywords: ["Software Engineering Intern", "Summer 2026", "Fast-paced environment"]`;
 
     const result = await model.generateContent(prompt);
     const response = await result.response;
