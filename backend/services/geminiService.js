@@ -9,10 +9,11 @@ if (!API_KEY) {
 const genAI = new GoogleGenerativeAI(API_KEY || 'dummy-key');
 
 // Model configurations
+// Using actual available Gemini models
 const MODELS = {
-  PRO: 'gemini-3-pro',           // For complex decisions: ranking experiences, editing/optimizing text
-  FLASH: 'gemini-2.5-flash',     // For medium tasks: validation, content generation
-  LITE: 'gemini-2.5-flash'       // For simple tasks: extraction, basic analysis (using flash as lite fallback)
+  PRO: 'gemini-1.5-pro',         // For complex decisions: ranking experiences, editing/optimizing text
+  FLASH: 'gemini-1.5-flash',     // For medium tasks: validation, content generation
+  LITE: 'gemini-1.5-flash'       // For simple tasks: extraction, basic analysis
 };
 
 /**

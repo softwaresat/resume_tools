@@ -20,7 +20,7 @@ export const parseResumeExperiences = async (resumePath) => {
 
     // Step 2: Use AI to extract structured experiences
     console.log('🤖 Parsing experiences with AI...');
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
     const prompt = `Parse this resume and extract all work experiences, projects, and internships.
 
