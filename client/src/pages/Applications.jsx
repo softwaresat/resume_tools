@@ -20,12 +20,16 @@ const Applications = () => {
   const fetchApplications = async () => {
     try {
       setLoading(true);
+      console.log('Fetching applications...');
       const response = await api.generate.getApplications();
+      console.log('Applications response:', response);
+      console.log('Applications data:', response.data);
       setApplications(response.data.applications || []);
       setError(null);
     } catch (err) {
       console.error('Error fetching applications:', err);
-      setError('Failed to load applications');
+      console.error('Error details:', err.response?.data);
+      setError(`Failed to load applications: ${err.response?.data?.error || err.message}`);
     } finally {
       setLoading(false);
     }

@@ -85,11 +85,13 @@ router.post('/preview', async (req, res) => {
  */
 router.get('/applications', async (req, res) => {
   try {
+    console.log('📋 Fetching applications for user:', req.user.id);
     const applications = await resumeGenerator.getJobApplications(req.user.id);
+    console.log('📋 Found applications:', applications.length);
     res.json({ applications });
   } catch (error) {
-    console.error('Get applications error:', error);
-    res.status(500).json({ error: 'Error fetching applications' });
+    console.error('❌ Get applications error:', error);
+    res.status(500).json({ error: 'Error fetching applications', details: error.message });
   }
 });
 
