@@ -10,18 +10,18 @@ const genAI = new GoogleGenerativeAI(API_KEY || 'dummy-key');
 
 // Model configurations
 const MODELS = {
-  PRO: 'gemini-3-pro',           // For complex analysis and strategic decisions
-  FLASH: 'gemini-2.5-flash',     // For keyword extraction and bullet optimization
-  LITE: 'gemini-2.5-flash'       // Using flash as lite fallback since lite may not be available
+  PRO: 'gemini-3-pro',           // For complex decisions: ranking experiences, editing/optimizing text
+  FLASH: 'gemini-2.5-flash',     // For medium tasks: validation, content generation
+  LITE: 'gemini-2.5-flash'       // For simple tasks: extraction, basic analysis (using flash as lite fallback)
 };
 
 /**
  * Analyze a job description to extract key requirements and insights
- * Uses Gemini 3 Pro for deep analysis
+ * Uses Gemini 2.5 Flash Lite - simple extraction task
  */
 export const analyzeJobDescription = async (jobTitle, company, jobDescription) => {
   try {
-    const model = genAI.getGenerativeModel({ model: MODELS.PRO });
+    const model = genAI.getGenerativeModel({ model: MODELS.LITE });
 
     const prompt = `Analyze this job posting and provide structured insights for resume customization:
 
@@ -74,11 +74,11 @@ Focus on extracting information that would help optimize a resume for ATS system
 
 /**
  * Rank user experiences based on relevance to a job
- * Uses Gemini 2.5 Flash for efficient ranking
+ * Uses Gemini 3 Pro - complex decision making and strategic selection
  */
 export const rankExperiences = async (experiences, jobAnalysis, jobDescription) => {
   try {
-    const model = genAI.getGenerativeModel({ model: MODELS.FLASH });
+    const model = genAI.getGenerativeModel({ model: MODELS.PRO });
 
     const experiencesText = experiences.map((exp, idx) => `
 Experience ${idx + 1}:
@@ -142,11 +142,11 @@ Sort by suggestedOrder (most relevant first).`;
 
 /**
  * Optimize bullet points by adding relevant keywords naturally
- * Uses Gemini 2.5 Lite for quick keyword integration
+ * Uses Gemini 3 Pro - careful text editing requires sophisticated understanding
  */
 export const optimizeBulletPoints = async (bullets, keywords, jobContext) => {
   try {
-    const model = genAI.getGenerativeModel({ model: MODELS.LITE });
+    const model = genAI.getGenerativeModel({ model: MODELS.PRO });
 
     const prompt = `Given these resume bullet points:
 ${bullets.map((b, i) => `${i + 1}. ${b}`).join('\n')}
