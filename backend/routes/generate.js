@@ -62,16 +62,7 @@ router.post('/preview', async (req, res) => {
       });
     }
 
-    // Get optimization preview with optional settings
-    const optimization = await resumeOptimizer.optimizeResumeForJob(
-      req.user.id,
-      jobTitle,
-      company,
-      jobDescription,
-      options
-    );
-
-    // NEW: Get ALL ranked experiences instead
+    // Get ALL ranked experiences (no auto-selection)
     const result = await resumeOptimizer.getRankedExperiences(
       req.user.id,
       jobTitle,
