@@ -101,11 +101,15 @@ router.post('/login', async (req, res) => {
 // Get current user profile
 router.get('/me', authMiddleware, async (req, res) => {
   try {
-    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url FROM users WHERE id = ?').get(req.user.id);
+    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url, education, skills FROM users WHERE id = ?').get(req.user.id);
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
+
+    // Parse JSON fields
+    if (user.education) user.education = JSON.parse(user.education);
+    if (user.skills) user.skills = JSON.parse(user.skills);
 
     res.json(user);
   } catch (error) {
@@ -117,7 +121,7 @@ router.get('/me', authMiddleware, async (req, res) => {
 // Update user profile
 router.put('/profile', authMiddleware, async (req, res) => {
   try {
-    const { name, full_name, phone, location, github_url, linkedin_url } = req.body;
+    const { name, full_name, phone, location, github_url, linkedin_url, education, skills } = req.body;
 
     db.prepare(`
       UPDATE users 
@@ -126,11 +130,20 @@ router.put('/profile', authMiddleware, async (req, res) => {
           phone = COALESCE(?, phone),
           location = COALESCE(?, location),
           github_url = COALESCE(?, github_url),
-          linkedin_url = COALESCE(?, linkedin_url)
+          linkedin_url = COALESCE(?, linkedin_url),
+          education = COALESCE(?, education),
+          skills = COALESCE(?, skills)
       WHERE id = ?
-    `).run(name, full_name, phone, location, github_url, linkedin_url, req.user.id);
+    `).run(name, full_name, phone, location, github_url, linkedin_url, 
+           education ? JSON.stringify(education) : null,
+           skills ? JSON.stringify(skills) : null,
+           req.user.id);
 
-    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url FROM users WHERE id = ?').get(req.user.id);
+    const user = db.prepare('SELECT id, email, name, full_name, phone, location, github_url, linkedin_url, education, skills FROM users WHERE id = ?').get(req.user.id);
+    
+    // Parse JSON fields
+    if (user.education) user.education = JSON.parse(user.education);
+    if (user.skills) user.skills = JSON.parse(user.skills);
 
     res.json({
       message: 'Profile updated successfully',
