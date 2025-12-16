@@ -15,25 +15,58 @@ const __dirname = path.dirname(__filename);
  */
 export const generateCustomizedResume = async (userId, jobData) => {
   try {
-    const { jobTitle, company, jobDescription, options, useATSTemplate = true } = jobData;
+    const { jobTitle, company, jobDescription, selectedExperiences, useATSTemplate = true } = jobData;
 
-    // Step 1: Get optimization recommendations
-    console.log('🎯 Optimizing resume for job...');
-    const optimization = await resumeOptimizer.optimizeResumeForJob(
-      userId,
-      jobTitle,
-      company,
-      jobDescription,
-      options
+    // Step 1: Get full experience data for selected IDs and optimize bullets
+    console.log('📝 Optimizing selected experiences...');
+    const db = (await import('../config/db.js')).default;
+    
+    const selectedIds = selectedExperiences.map(s => s.id);
+    const placeholders = selectedIds.map(() => '?').join(',');
+    
+    const experiences = db.prepare(`
+      SELECT * FROM experiences 
+      WHERE id IN (${placeholders}) AND user_id = ?
+    `).all(...selectedIds, userId);
+
+    // Parse and order according to user selection
+    const orderedExperiences = selectedExperiences.map(selection => {
+      const exp = experiences.find(e => e.id === selection.id);
+      if (!exp) return null;
+      return {
+        ...exp,
+        bullets: JSON.parse(exp.bullets),
+        skills: exp.skills ? JSON.parse(exp.skills) : []
+      };
+    }).filter(exp => exp !== null);
+
+    // Analyze job for keywords
+    const jobAnalysis = await resumeOptimizer.optimizeResumeForJob(
+      userId, jobTitle, company, jobDescription, { returnAnalysisOnly: true }
+    ).catch(() => ({ keywords: [] }));
+
+    // Optimize bullet points for each experience
+    const optimizedExperiences = await Promise.all(
+      orderedExperiences.map(async (exp) => {
+        const optimizedBullets = await (await import('./geminiService.js')).default.optimizeBulletPoints(
+          exp.bullets,
+          jobAnalysis.keywords || [],
+          `${jobTitle} at ${company}`
+        );
+        return {
+          ...exp,
+          optimizedBullets
+        };
+      })
     );
 
-    // Step 2: Choose generation method
+    // Step 2: Generate using ATS template
     if (useATSTemplate) {
-      console.log('📄 Using clean ATS template (recommended)');
-      return await generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimization);
+      console.log('📄 Using clean ATS template');
+      return await generateWithATSTemplate(userId, jobTitle, company, jobDescription, { selectedExperiences: optimizedExperiences });
     } else {
       console.log('📝 Using placeholder-based modification (legacy)');
-      return await generateWithPlaceholders(userId, jobTitle, company, jobDescription, optimization);
+      return await generateWithPlaceholders(userId, jobTitle, company, jobDescription, { selectedExperiences: optimizedExperiences });
     }
   } catch (error) {
     console.error('Error generating customized resume:', error);
