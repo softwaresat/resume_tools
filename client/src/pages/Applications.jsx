@@ -21,7 +21,7 @@ const Applications = () => {
     try {
       setLoading(true);
       const response = await api.generate.getApplications();
-      setApplications(response.data || []);
+      setApplications(response.data.applications || []);
       setError(null);
     } catch (err) {
       console.error('Error fetching applications:', err);
