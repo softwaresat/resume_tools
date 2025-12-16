@@ -364,9 +364,9 @@ function createEducationEntry(edu, isLast) {
     })
   ];
   
-  if (edu.dates || edu.endDate || edu.startDate || edu.graduationDate) {
-    const dateLabel = edu.graduationDate || edu.endDate ? 'Expected Graduation: ' : '';
-    const dates = edu.graduationDate || edu.dates || edu.endDate || `${edu.startDate || ''} - ${edu.endDate || ''}`.trim();
+  if (edu.dates || edu.endDate || edu.startDate || edu.graduationDate || edu.graduation) {
+    const dateLabel = edu.graduationDate || edu.graduation || edu.endDate ? 'Expected Graduation: ' : '';
+    const dates = edu.graduationDate || edu.graduation || edu.dates || edu.endDate || `${edu.startDate || ''} - ${edu.endDate || ''}`.trim();
     line1Children.push(
       new TextRun({
         text: '\t',

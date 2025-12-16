@@ -443,11 +443,18 @@ async function mergeKeywordsIntoSkills(userId, keywords) {
       }
     }
     
-    // Initialize skill categories if they don't exist
-    if (!currentSkills.languages) currentSkills.languages = [];
-    if (!currentSkills.frameworks) currentSkills.frameworks = [];
-    if (!currentSkills.developerTools) currentSkills.developerTools = [];
-    if (!currentSkills.libraries) currentSkills.libraries = [];
+    // Initialize skill categories if they don't exist OR if they're not arrays
+    if (!Array.isArray(currentSkills.languages)) currentSkills.languages = [];
+    if (!Array.isArray(currentSkills.frameworks)) currentSkills.frameworks = [];
+    if (!Array.isArray(currentSkills.developerTools)) currentSkills.developerTools = [];
+    if (!Array.isArray(currentSkills.libraries)) currentSkills.libraries = [];
+    
+    console.log('🔧 Current skills before merging:', {
+      languages: currentSkills.languages.length,
+      frameworks: currentSkills.frameworks.length,
+      developerTools: currentSkills.developerTools.length,
+      libraries: currentSkills.libraries.length
+    });
     
     // Categorize keywords into skill types
     const programmingLanguages = ['Python', 'Java', 'JavaScript', 'TypeScript', 'C', 'C++', 'C#', 'Ruby', 'Go', 'Rust', 'Swift', 'Kotlin', 'PHP', 'SQL', 'R', 'MATLAB', 'Scala', 'Perl', 'Shell', 'Bash'];
