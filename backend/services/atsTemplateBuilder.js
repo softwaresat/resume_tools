@@ -135,10 +135,13 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
       exp.type === 'work' || exp.type === 'internship' || exp.type === 'research'
     );
     
+    console.log(`📊 Processing ${experiences.length} experiences:`, experiences.map(e => ({ title: e.title, type: e.type })));
+    
     if (experiences.length > 0) {
       sections.push(createSectionTitle('Experience'));
       
       experiences.forEach((exp, index) => {
+        console.log(`  ✏️  Adding experience ${index + 1}: ${exp.title}`);
         sections.push(...createExperienceEntry(exp, index === experiences.length - 1));
       });
     }
@@ -146,10 +149,13 @@ export const buildATSResume = async (userId, selectedExperiences, jobData) => {
     // ===== PROJECTS SECTION =====
     const projects = selectedExperiences.filter(exp => exp.type === 'project');
     
+    console.log(`📊 Processing ${projects.length} projects:`, projects.map(p => ({ title: p.title, type: p.type })));
+    
     if (projects.length > 0) {
       sections.push(createSectionTitle('Projects'));
       
       projects.forEach((proj, index) => {
+        console.log(`  ✏️  Adding project ${index + 1}: ${proj.title}`);
         sections.push(...createProjectEntry(proj, index === projects.length - 1));
       });
     }
@@ -230,32 +236,34 @@ function createSectionTitle(title) {
 }
 
 /**
- * Create an education entry (two-line format)
- * Line 1: **School** | Dates
- * Line 2: *Degree* | *Location*
+ * Create an education entry (two-line format + optional coursework)
+ * Line 1: **Degree** | Expected Graduation: Date
+ * Line 2: *School* | GPA: X.X/4.0
+ * Line 3 (optional): Relevant Coursework: ...
  */
 function createEducationEntry(edu, isLast) {
   const entries = [];
   
-  // Line 1: School (bold) and Dates
+  // Line 1: Degree (bold) and Graduation Date
   const line1Children = [
     new TextRun({
-      text: edu.school || edu.institution || '',
+      text: edu.degree || edu.major || 'Bachelor of Science',
       bold: true,
       size: FONT_SIZES.NORMAL,
       font: 'Calibri'
     })
   ];
   
-  if (edu.dates || edu.endDate || edu.startDate) {
-    const dates = edu.dates || `${edu.startDate || ''} - ${edu.endDate || ''}`.trim();
+  if (edu.dates || edu.endDate || edu.startDate || edu.graduationDate) {
+    const dateLabel = edu.graduationDate || edu.endDate ? 'Expected Graduation: ' : '';
+    const dates = edu.graduationDate || edu.dates || edu.endDate || `${edu.startDate || ''} - ${edu.endDate || ''}`.trim();
     line1Children.push(
       new TextRun({
         text: '\t',
         size: FONT_SIZES.NORMAL
       }),
       new TextRun({
-        text: dates,
+        text: dateLabel + dates,
         size: FONT_SIZES.NORMAL,
         font: 'Calibri'
       })
@@ -275,27 +283,27 @@ function createEducationEntry(edu, isLast) {
     })
   );
   
-  // Line 2: Degree (italic) and Location (italic)
+  // Line 2: School (italic) and GPA
   const line2Children = [
     new TextRun({
-      text: edu.degree || edu.major || '',
+      text: edu.school || edu.institution || '',
       italics: true,
       size: FONT_SIZES.SMALL,
       font: 'Calibri'
     })
   ];
   
-  if (edu.location) {
+  if (edu.gpa) {
     line2Children.push(
       new TextRun({
         text: '\t',
         size: FONT_SIZES.SMALL
       }),
       new TextRun({
-        text: edu.location,
-        italics: true,
+        text: `GPA: ${edu.gpa}/4.0`,
         size: FONT_SIZES.SMALL,
-        font: 'Calibri'
+        font: 'Calibri',
+        bold: true
       })
     );
   }
@@ -303,7 +311,7 @@ function createEducationEntry(edu, isLast) {
   entries.push(
     new Paragraph({
       children: line2Children,
-      spacing: { after: isLast ? SPACING.LIST_END : SPACING.SUBHEADING_AFTER },
+      spacing: { after: edu.coursework ? 80 : (isLast ? SPACING.LIST_END : SPACING.SUBHEADING_AFTER) },
       tabStops: [
         {
           type: TabStopType.RIGHT,
@@ -312,6 +320,39 @@ function createEducationEntry(edu, isLast) {
       ]
     })
   );
+  
+  // Line 3 (optional): Relevant Coursework
+  if (edu.coursework) {
+    const courseworkText = Array.isArray(edu.coursework) 
+      ? edu.coursework.join(', ') 
+      : edu.coursework;
+    
+    entries.push(
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: 'Relevant Coursework: ',
+            bold: true,
+            size: FONT_SIZES.SMALL,
+            font: 'Calibri'
+          }),
+          new TextRun({
+            text: courseworkText,
+            size: FONT_SIZES.SMALL,
+            font: 'Calibri'
+          })
+        ],
+        spacing: { after: isLast ? SPACING.LIST_END : SPACING.SUBHEADING_AFTER },
+        bullet: {
+          level: 0
+        },
+        indent: {
+          left: convertInchesToTwip(0.15),
+          hanging: convertInchesToTwip(0.15)
+        }
+      })
+    );
+  }
   
   return entries;
 }
