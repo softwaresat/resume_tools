@@ -450,7 +450,7 @@ function createEducationEntry(edu, isLast) {
       new Paragraph({
         children: [
           new TextRun({
-            text: '        • Relevant Coursework: ',
+            text: '• Relevant Coursework: ',
             bold: true,
             size: FONT_SIZES.SMALL,
             font: 'Calibri'
