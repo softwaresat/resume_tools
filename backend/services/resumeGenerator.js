@@ -5,6 +5,7 @@ import PizZip from 'pizzip';
 import db from '../config/db.js';
 import * as docxHandler from '../utils/docxHandler.js';
 import * as resumeOptimizer from './resumeOptimizer.js';
+import * as atsTemplateBuilder from './atsTemplateBuilder.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,7 +15,7 @@ const __dirname = path.dirname(__filename);
  */
 export const generateCustomizedResume = async (userId, jobData) => {
   try {
-    const { jobTitle, company, jobDescription, options } = jobData;
+    const { jobTitle, company, jobDescription, options, useATSTemplate = true } = jobData;
 
     // Step 1: Get optimization recommendations
     console.log('🎯 Optimizing resume for job...');
@@ -26,7 +27,85 @@ export const generateCustomizedResume = async (userId, jobData) => {
       options
     );
 
-    // Step 2: Get user's base resume template
+    // Step 2: Choose generation method
+    if (useATSTemplate) {
+      console.log('📄 Using clean ATS template (recommended)');
+      return await generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimization);
+    } else {
+      console.log('📝 Using placeholder-based modification (legacy)');
+      return await generateWithPlaceholders(userId, jobTitle, company, jobDescription, optimization);
+    }
+  } catch (error) {
+    console.error('Error generating customized resume:', error);
+    throw error;
+  }
+};
+
+/**
+ * Generate resume using clean ATS template (RECOMMENDED)
+ */
+async function generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimization) {
+  try {
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    // Generate unique filename
+    const timestamp = Date.now();
+    const sanitizedCompany = company.replace(/[^a-z0-9]/gi, '_');
+    const sanitizedTitle = jobTitle.replace(/[^a-z0-9]/gi, '_');
+    const customFilename = `resume_${sanitizedCompany}_${sanitizedTitle}_${timestamp}.docx`;
+    const customPath = path.join(uploadsDir, customFilename);
+
+    // Build ATS-optimized resume from scratch
+    console.log('🏗️  Building ATS-optimized resume...');
+    await atsTemplateBuilder.generateATSResumeFile(
+      userId,
+      optimization.selectedExperiences,
+      { jobTitle, company, jobDescription },
+      customPath
+    );
+
+    // Save to database
+    const resumeResult = db.prepare(`
+      INSERT INTO resumes (user_id, file_path, original_filename, is_base_template)
+      VALUES (?, ?, ?, 0)
+    `).run(userId, customFilename, `Resume_${company}_${jobTitle}.docx`);
+
+    const jobAppResult = db.prepare(`
+      INSERT INTO job_applications (user_id, job_title, company, job_description, generated_resume_id)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(userId, jobTitle, company, jobDescription, resumeResult.lastInsertRowid);
+
+    console.log('✅ ATS resume generated successfully!');
+
+    return {
+      success: true,
+      resumeId: resumeResult.lastInsertRowid,
+      applicationId: jobAppResult.lastInsertRowid,
+      filename: customFilename,
+      method: 'ats_template',
+      placeholdersApplied: true, // Always true for ATS template
+      replacementsCount: optimization.selectedExperiences.length,
+      optimization: {
+        experiencesUsed: optimization.selectedExperiences.length,
+        keySkillsMatched: optimization.optimizationSummary.keySkillsMatched,
+        topKeywords: optimization.optimizationSummary.topKeywords
+      }
+    };
+  } catch (error) {
+    console.error('Error generating with ATS template:', error);
+    throw error;
+  }
+}
+
+/**
+ * Generate resume using placeholder modification (LEGACY)
+ */
+async function generateWithPlaceholders(userId, jobTitle, company, jobDescription, optimization) {
+  try {
+    // Get user's base resume template
     const baseResume = db.prepare(`
       SELECT * FROM resumes 
       WHERE user_id = ? AND is_base_template = 1
@@ -36,27 +115,23 @@ export const generateCustomizedResume = async (userId, jobData) => {
       throw new Error('No base resume template found. Please upload a base template first.');
     }
 
-    const uploadsDir = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
-    const baseResumePath = path.join(uploadsDir, baseResume.file_path);
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    const basePath = path.join(uploadsDir, baseResume.file_path);
 
-    if (!fs.existsSync(baseResumePath)) {
-      throw new Error('Base resume file not found on server');
-    }
-
-    // Step 3: Create customized filename
+    // Step 3: Create a copy of the base resume
     const timestamp = Date.now();
-    const sanitizedCompany = company.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-    const sanitizedTitle = jobTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    const sanitizedCompany = company.replace(/[^a-z0-9]/gi, '_');
+    const sanitizedTitle = jobTitle.replace(/[^a-z0-9]/gi, '_');
     const customFilename = `resume_${sanitizedCompany}_${sanitizedTitle}_${timestamp}.docx`;
     const customPath = path.join(uploadsDir, customFilename);
 
-    // Step 4: Clone the base resume
-    docxHandler.cloneDocx(baseResumePath, customPath);
+    fs.copyFileSync(basePath, customPath);
+    console.log('📄 Created resume copy:', customFilename);
 
-    // Step 5: Build replacement map for DOCX
-    const replacements = buildReplacements(optimization, jobData);
+    // Step 4: Build replacement text
+    const replacements = buildReplacements(optimization, { jobTitle, company, jobDescription });
 
-    // Step 6: Apply modifications to the DOCX
+    // Step 5: Apply modifications to the DOCX
     const modificationResult = await applyResumeModifications(customPath, optimization, replacements);
     
     if (!modificationResult.success) {
@@ -64,7 +139,7 @@ export const generateCustomizedResume = async (userId, jobData) => {
       console.warn('💡 To enable automatic modifications, add placeholders like {{EXPERIENCES}} to your template.');
     }
 
-    // Step 7: Save to database
+    // Step 6: Save to database
     const resumeResult = db.prepare(`
       INSERT INTO resumes (user_id, file_path, original_filename, is_base_template)
       VALUES (?, ?, ?, 0)
@@ -175,7 +250,7 @@ async function applyResumeModifications(docxPath, optimization, replacements) {
 /**
  * Get all job applications for a user
  */
-export const getUserApplications = (userId) => {
+export const getJobApplications = async (userId) => {
   try {
     const applications = db.prepare(`
       SELECT 
@@ -190,7 +265,7 @@ export const getUserApplications = (userId) => {
 
     return applications;
   } catch (error) {
-    console.error('Error getting applications:', error);
+    console.error('Error fetching job applications:', error);
     throw error;
   }
 };
@@ -198,7 +273,7 @@ export const getUserApplications = (userId) => {
 /**
  * Get a specific job application
  */
-export const getApplication = (applicationId, userId) => {
+export const getJobApplication = async (userId, applicationId) => {
   try {
     const application = db.prepare(`
       SELECT 
@@ -210,34 +285,19 @@ export const getApplication = (applicationId, userId) => {
       WHERE ja.id = ? AND ja.user_id = ?
     `).get(applicationId, userId);
 
+    if (!application) {
+      throw new Error('Job application not found');
+    }
+
     return application;
   } catch (error) {
-    console.error('Error getting application:', error);
-    throw error;
-  }
-};
-
-/**
- * Delete a job application
- */
-export const deleteApplication = (applicationId, userId) => {
-  try {
-    const result = db.prepare(`
-      DELETE FROM job_applications
-      WHERE id = ? AND user_id = ?
-    `).run(applicationId, userId);
-
-    return result.changes > 0;
-  } catch (error) {
-    console.error('Error deleting application:', error);
+    console.error('Error fetching job application:', error);
     throw error;
   }
 };
 
 export default {
   generateCustomizedResume,
-  getUserApplications,
-  getApplication,
-  deleteApplication,
+  getJobApplications,
+  getJobApplication
 };
-
