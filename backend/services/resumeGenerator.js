@@ -65,12 +65,20 @@ export const generateCustomizedResume = async (userId, jobData) => {
     );
 
     // Step 2: Generate using ATS template
+    const optimizationData = {
+      selectedExperiences: optimizedExperiences,
+      optimizationSummary: {
+        keySkillsMatched: jobAnalysis.keySkills || [],
+        topKeywords: jobAnalysis.keywords || []
+      }
+    };
+
     if (useATSTemplate) {
       console.log('📄 Using clean ATS template');
-      return await generateWithATSTemplate(userId, jobTitle, company, jobDescription, { selectedExperiences: optimizedExperiences });
+      return await generateWithATSTemplate(userId, jobTitle, company, jobDescription, optimizationData);
     } else {
       console.log('📝 Using placeholder-based modification (legacy)');
-      return await generateWithPlaceholders(userId, jobTitle, company, jobDescription, { selectedExperiences: optimizedExperiences });
+      return await generateWithPlaceholders(userId, jobTitle, company, jobDescription, optimizationData);
     }
   } catch (error) {
     console.error('Error generating customized resume:', error);
