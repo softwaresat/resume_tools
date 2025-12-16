@@ -27,6 +27,9 @@ const initDatabase = () => {
       email TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
       name TEXT NOT NULL,
+      full_name TEXT,
+      phone TEXT,
+      location TEXT,
       github_url TEXT,
       linkedin_url TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
