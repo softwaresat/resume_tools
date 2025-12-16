@@ -40,15 +40,19 @@ export const generateCustomizedResume = async (userId, jobData) => {
       };
     }).filter(exp => exp !== null);
 
-    // Analyze job for keywords
-    const jobAnalysis = await resumeOptimizer.optimizeResumeForJob(
-      userId, jobTitle, company, jobDescription, { returnAnalysisOnly: true }
+    // Analyze job for keywords only (no ranking/selection)
+    console.log('🔍 Analyzing job description for keywords...');
+    const geminiService = (await import('./geminiService.js')).default;
+    const jobAnalysis = await geminiService.analyzeJobDescription(
+      jobDescription,
+      jobTitle
     ).catch(() => ({ keywords: [] }));
 
-    // Optimize bullet points for each experience
+    // Optimize bullet points for each experience (IN USER'S ORDER)
+    console.log('✨ Optimizing bullet points for your selected experiences...');
     const optimizedExperiences = await Promise.all(
       orderedExperiences.map(async (exp) => {
-        const optimizedBullets = await (await import('./geminiService.js')).default.optimizeBulletPoints(
+        const optimizedBullets = await geminiService.optimizeBulletPoints(
           exp.bullets,
           jobAnalysis.keywords || [],
           `${jobTitle} at ${company}`
