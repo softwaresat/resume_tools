@@ -247,3 +247,4 @@ router.get('/type/:type', (req, res) => {
 export default router;
 
 
+

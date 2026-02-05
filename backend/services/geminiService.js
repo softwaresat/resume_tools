@@ -176,11 +176,11 @@ Sort by suggestedOrder (most relevant first).`;
 
 /**
  * Optimize bullet points by adding relevant keywords naturally
- * Uses Gemini 3 Pro - careful text editing requires sophisticated understanding
+ * Uses Gemini 2.5 Flash - cost-effective for text optimization
  */
 export const optimizeBulletPoints = async (bullets, keywords, jobContext) => {
   try {
-    const model = genAI.getGenerativeModel({ model: MODELS.PRO });
+    const model = genAI.getGenerativeModel({ model: MODELS.FLASH });
 
     const prompt = `Given these resume bullet points:
 ${bullets.map((b, i) => `${i + 1}. ${b}`).join('\n')}

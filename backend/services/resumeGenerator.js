@@ -44,27 +44,26 @@ export const generateCustomizedResume = async (userId, jobData) => {
 
     // Analyze job for keywords only (no ranking/selection)
     console.log('🔍 Analyzing job description for keywords...');
-    const geminiService = (await import('./geminiService.js')).default;
-    const jobAnalysis = await geminiService.analyzeJobDescription(
-      jobDescription,
-      jobTitle
+    const aiService = (await import('./aiService.js')).default;
+    const jobAnalysis = await aiService.analyzeJobDescription(
+      jobTitle,
+      company,
+      jobDescription
     ).catch(() => ({ keywords: [] }));
 
-    // Optimize bullet points for each experience (IN USER'S ORDER)
-    console.log('✨ Optimizing bullet points for your selected experiences...');
-    const optimizedExperiences = await Promise.all(
-      orderedExperiences.map(async (exp) => {
-        const optimizedBullets = await geminiService.optimizeBulletPoints(
-          exp.bullets,
-          jobAnalysis.keywords || [],
-          `${jobTitle} at ${company}`
-        );
-        return {
-          ...exp,
-          optimizedBullets
-        };
-      })
+    // Optimize bullet points for ALL experiences in ONE API call (batched)
+    console.log('✨ Optimizing bullet points for your selected experiences (batched)...');
+    const optimizedBulletsArray = await aiService.optimizeBulletPointsBatched(
+      orderedExperiences,
+      jobAnalysis.keywords || [],
+      `${jobTitle} at ${company}`
     );
+    
+    // Map optimized bullets back to experiences
+    const optimizedExperiences = orderedExperiences.map((exp, idx) => ({
+      ...exp,
+      optimizedBullets: optimizedBulletsArray[idx] || exp.bullets
+    }));
 
     // Step 2: Merge planted keywords into skills for cohesion
     console.log('🔧 Merging planted keywords into skills section...');
@@ -459,10 +458,16 @@ async function mergeKeywordsIntoSkills(userId, keywords) {
     });
     
     // Categorize keywords into skill types
-    const programmingLanguages = ['Python', 'Java', 'JavaScript', 'TypeScript', 'C', 'C++', 'C#', 'Ruby', 'Go', 'Rust', 'Swift', 'Kotlin', 'PHP', 'SQL', 'R', 'MATLAB', 'Scala', 'Perl', 'Shell', 'Bash'];
+    const programmingLanguages = ['Python', 'Java', 'JavaScript', 'TypeScript', 'C', 'C++', 'C#', 'Ruby', 'Go', 'Rust', 'Swift', 'Kotlin', 'PHP', 'SQL', 'R', 'MATLAB', 'Scala', 'Perl', 'Shell', 'Bash', 'Dart', 'Objective-C'];
     const frameworks = ['React', 'Angular', 'Vue', 'Node.js', 'Express', 'Django', 'Flask', 'FastAPI', 'Spring', 'Rails', 'Laravel', 'ASP.NET', 'PyTorch', 'TensorFlow', 'Keras', 'Scikit-learn', 'Next.js', 'Gatsby', 'Svelte'];
-    const tools = ['Docker', 'Kubernetes', 'Git', 'Jenkins', 'AWS', 'Azure', 'GCP', 'Terraform', 'Ansible', 'Linux', 'Unix', 'VS Code', 'IntelliJ', 'Eclipse', 'Jira', 'Confluence', 'Postman', 'Figma'];
+    const tools = ['Docker', 'Kubernetes', 'Git', 'Jenkins', 'AWS', 'Azure', 'GCP', 'Terraform', 'Ansible', 'Linux', 'Unix', 'VS Code', 'IntelliJ', 'Eclipse', 'Jira', 'Confluence', 'Postman', 'Figma', 'CI/CD', 'Testing', 'QA', 'Selenium', 'Jest', 'Mocha', 'Pytest', 'JUnit'];
     const libraries = ['React Native', 'Redux', 'NumPy', 'Pandas', 'Matplotlib', 'D3.js', 'Three.js', 'jQuery', 'Bootstrap', 'Tailwind', 'Material-UI'];
+    
+    // Helper function for exact matching (case-insensitive)
+    const exactMatch = (keyword, list) => {
+      const keywordLower = keyword.toLowerCase().trim();
+      return list.some(item => item.toLowerCase().trim() === keywordLower);
+    };
     
     // Merge keywords into appropriate categories
     keywords.forEach(keyword => {
@@ -478,21 +483,30 @@ async function mergeKeywordsIntoSkills(userId, keywords) {
         return; // Already exists, skip
       }
       
-      // Categorize and add
-      if (programmingLanguages.some(lang => keyword.toLowerCase().includes(lang.toLowerCase()) || lang.toLowerCase().includes(keyword.toLowerCase()))) {
+      // Categorize using exact matching first
+      if (exactMatch(keyword, programmingLanguages)) {
         currentSkills.languages.push(keyword);
         console.log(`  ✅ Added "${keyword}" to Languages`);
-      } else if (frameworks.some(fw => keyword.toLowerCase().includes(fw.toLowerCase()) || fw.toLowerCase().includes(keyword.toLowerCase()))) {
+      } else if (exactMatch(keyword, frameworks)) {
         currentSkills.frameworks.push(keyword);
         console.log(`  ✅ Added "${keyword}" to Frameworks`);
-      } else if (libraries.some(lib => keyword.toLowerCase().includes(lib.toLowerCase()) || lib.toLowerCase().includes(keyword.toLowerCase()))) {
+      } else if (exactMatch(keyword, libraries)) {
         currentSkills.libraries.push(keyword);
         console.log(`  ✅ Added "${keyword}" to Libraries`);
-      } else if (tools.some(tool => keyword.toLowerCase().includes(tool.toLowerCase()) || tool.toLowerCase().includes(keyword.toLowerCase()))) {
+      } else if (exactMatch(keyword, tools)) {
         currentSkills.developerTools.push(keyword);
         console.log(`  ✅ Added "${keyword}" to Developer Tools`);
+      } else {
+        // Fallback: categorize by keyword patterns for testing/QA terms
+        const testingKeywords = ['testing', 'test', 'qa', 'quality assurance', 'selenium', 'jest', 'mocha', 'junit', 'pytest'];
+        if (testingKeywords.some(test => keywordLower.includes(test))) {
+          currentSkills.developerTools.push(keyword);
+          console.log(`  ✅ Added "${keyword}" to Developer Tools (testing-related)`);
+        } else {
+          // Skip truly unrecognized keywords
+          console.log(`  ⏭️  Skipped "${keyword}" (not categorized)`);
+        }
       }
-      // If not categorized, skip (probably not a technical skill)
     });
     
     // Limit each category to prevent overload (keep most relevant/recent)

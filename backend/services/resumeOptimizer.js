@@ -1,5 +1,5 @@
 import db from '../config/db.js';
-import * as geminiService from './geminiService.js';
+import * as aiService from './aiService.js';
 
 /**
  * Main function to optimize a resume for a specific job
@@ -13,9 +13,9 @@ export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescrip
     maxTotal = 5
   } = options;
   try {
-    // Step 1: Analyze the job description (Gemini 3 Pro)
+    // Step 1: Analyze the job description (GPT-5 Nano)
     console.log('📊 Analyzing job description...');
-    const jobAnalysis = await geminiService.analyzeJobDescription(
+    const jobAnalysis = await aiService.analyzeJobDescription(
       jobTitle,
       company,
       jobDescription
@@ -39,9 +39,9 @@ export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescrip
       skills: exp.skills ? JSON.parse(exp.skills) : []
     }));
 
-    // Step 3: Rank experiences by relevance (Gemini 2.5 Flash)
+    // Step 3: Rank experiences by relevance (GPT-5 Nano)
     console.log('🎯 Ranking experiences by relevance...');
-    const rankedExperiences = await geminiService.rankExperiences(
+    const rankedExperiences = await aiService.rankExperiences(
       parsedExperiences,
       jobAnalysis,
       jobDescription
@@ -97,11 +97,11 @@ export const optimizeResumeForJob = async (userId, jobTitle, company, jobDescrip
       })
       .filter(exp => exp !== null);
 
-    // Step 5: Optimize bullet points for each selected experience (Gemini 2.5 Lite)
+    // Step 5: Optimize bullet points for each selected experience (GPT-5 Nano)
     console.log('✨ Optimizing bullet points...');
     const optimizedExperiences = await Promise.all(
       topExperiences.map(async (exp) => {
-        const optimizedBullets = await geminiService.optimizeBulletPoints(
+        const optimizedBullets = await aiService.optimizeBulletPoints(
           exp.bullets,
           jobAnalysis.keywords,
           `${jobTitle} at ${company}`
@@ -163,7 +163,7 @@ export const getSuggestionsForExperience = async (experienceId, userId) => {
     experience.skills = experience.skills ? JSON.parse(experience.skills) : [];
 
     // Get AI validation and suggestions
-    const validation = await geminiService.validateExperience(experience);
+    const validation = await aiService.validateExperience(experience);
 
     return {
       experience,
@@ -180,7 +180,7 @@ export const getSuggestionsForExperience = async (experienceId, userId) => {
  */
 export const autoGenerateExperience = async (experienceData, jobContext = null) => {
   try {
-    const generated = await geminiService.generateExperienceDescription(
+    const generated = await aiService.generateExperienceDescription(
       experienceData,
       jobContext
     );
@@ -249,7 +249,7 @@ export const getRankedExperiences = async (userId, jobTitle, company, jobDescrip
   try {
     // Step 1: Analyze job description
     console.log('🔍 Analyzing job description...');
-    const jobAnalysis = await geminiService.analyzeJobDescription(jobDescription, jobTitle);
+    const jobAnalysis = await aiService.analyzeJobDescription(jobTitle, company, jobDescription);
 
     // Step 2: Get user's experiences
     const experiences = db.prepare(`
@@ -269,7 +269,7 @@ export const getRankedExperiences = async (userId, jobTitle, company, jobDescrip
 
     // Step 3: Rank experiences by relevance
     console.log('🎯 Ranking all experiences by relevance...');
-    const rankedExperiences = await geminiService.rankExperiences(
+    const rankedExperiences = await aiService.rankExperiences(
       parsedExperiences,
       jobAnalysis,
       jobDescription
